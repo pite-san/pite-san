@@ -1,4 +1,4 @@
-const CACHE_NAME = 'suu-buu-v1';
+const CACHE_NAME = 'pite-san-v2';
 const APP_SHELL = [
   '/',
   '/index.html',

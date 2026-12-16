@@ -192,6 +192,8 @@ export function DayByDayFeed({
                     key={tx.id}
                     layout
                     whileHover={{ x: 2 }}
+                    whileTap={{ scale: 0.985 }}
+                    transition={{ type: 'spring', stiffness: 480, damping: 26 }}
                     onClick={() => onEdit(tx)}
                     className="neu-btn rounded-2xl p-3 flex items-center justify-between gap-3 cursor-pointer group"
                   >

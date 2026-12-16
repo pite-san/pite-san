@@ -11,6 +11,7 @@ import {
 } from '../../types/finance';
 import { Translations } from '../../i18n/translations';
 import { CURRENCIES } from '../../utils/currency';
+import { parseAmountInput } from '../../utils/parseAmount';
 import { getAccountBalanceInCurrency, getAccountDisplayName } from '../../utils/accountHelpers';
 import { ACCOUNT_ICONS, ACCENT_STYLES, AccountIcon } from '../ui/AccountIcon';
 import { GlassModal } from '../ui/GlassModal';
@@ -131,7 +132,7 @@ export function AccountFormModal({
     const trimmedName = name.trim();
     if (!trimmedName) return;
 
-    const parsed = parseFloat(amountInput);
+    const parsed = parseAmountInput(amountInput);
     const absAmount = Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
 
     let signedBalance = absAmount;
@@ -335,7 +336,8 @@ export function AccountFormModal({
             </span>
             <input
               type="number"
-              step={currencyMeta.decimals === 0 ? '1' : '0.01'}
+              inputMode="decimal"
+              step="any"
               min="0"
               disabled={kind === 'partner' && partnerDirection === 'even'}
               value={amountInput}

@@ -288,16 +288,18 @@ export function SplitBillsView({
 
                               {!p.isMe && !p.paid && (
                                 <>
-                                  <button
+                                  <motion.button
+                                    whileTap={{ scale: 0.9 }}
                                     type="button"
                                     title={t.sendViaWhatsapp}
                                     onClick={() => onOpenVoucher(bill, p.id)}
                                     className="w-7 h-7 rounded-xl bg-emerald-50 text-emerald-600 hover:bg-emerald-100 flex items-center justify-center cursor-pointer transition-colors"
                                   >
                                     <MessageCircle className="w-3.5 h-3.5" />
-                                  </button>
+                                  </motion.button>
 
                                   <motion.button
+                                    whileHover={{ scale: 1.03 }}
                                     whileTap={{ scale: 0.94 }}
                                     type="button"
                                     onClick={() => {

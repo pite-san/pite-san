@@ -4,12 +4,12 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#e9eff6" />
-    <meta name="description" content="Suu Buu — Tactile personal wealth, multi-currency balances, and partner ledger." />
+    <meta name="description" content="Pite San (ပိုက်ဆံ) — Tactile personal wealth, multi-currency balances, and partner ledger." />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <meta name="apple-mobile-web-app-title" content="Suu Buu" />
+    <meta name="apple-mobile-web-app-title" content="Pite San (ပိုက်ဆံ)" />
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2 s" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2" />
     <link rel="manifest" href="/manifest.json" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -17,7 +17,18 @@
       href="https://fonts.googleapis.com/css2?family=Noto+Sans+Myanmar:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <title>Suu Buu — Personal &amp; Partner Finance</title>
+    <title>Pite San (ပိုက်ဆံ) — Personal &amp; Partner Finance</title>
+    <script>
+      (function () {
+        try {
+          var stored = localStorage.getItem('suu-buu:theme:v1');
+          var dark =
+            stored === 'dark' ||
+            (!stored && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          if (dark) document.documentElement.classList.add('dark');
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body class="antialiased selection:bg-sky-200/70 selection:text-slate-900">
     <div id="root"></div>

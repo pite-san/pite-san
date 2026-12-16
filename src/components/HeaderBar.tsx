@@ -8,7 +8,9 @@ import {
   CloudOff,
   Download,
   Loader2,
+  Moon,
   RotateCcw,
+  Sun,
   Volume2,
   VolumeX,
 } from 'lucide-react';
@@ -26,6 +28,8 @@ interface HeaderBarProps {
   onResetDemo: () => void;
   soundEnabled: boolean;
   onToggleSound: () => void;
+  theme: 'light' | 'dark';
+  onToggleTheme: () => void;
   notificationCount: number;
   onOpenNotifications: () => void;
   syncStatus: 'local' | 'syncing' | 'synced' | 'offline';
@@ -43,6 +47,8 @@ export function HeaderBar({
   onResetDemo,
   soundEnabled,
   onToggleSound,
+  theme,
+  onToggleTheme,
   notificationCount,
   onOpenNotifications,
   syncStatus,
@@ -80,7 +86,12 @@ export function HeaderBar({
           transition={{ type: 'spring', stiffness: 360, damping: 20 }}
           className="neu-icon-well w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 overflow-hidden"
         >
-          <img src="/icon.svg" alt="Suu Buu" className="w-10 h-10 object-contain" />
+          <img
+            src="/icon.svg"
+            alt={t.appName}
+            className="w-10 h-10 object-contain"
+            draggable={false}
+          />
         </motion.div>
         <div>
           <div className="flex items-center gap-2">
@@ -126,9 +137,11 @@ export function HeaderBar({
           ).map((item) => {
             const active = lang === item.code;
             return (
-              <button
+              <motion.button
                 key={item.code}
                 type="button"
+                whileTap={{ scale: 0.94 }}
+                transition={{ type: 'spring', stiffness: 520, damping: 24 }}
                 onClick={() => onChangeLang(item.code)}
                 className={`relative px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
                   active ? 'text-slate-800' : 'text-slate-500 hover:text-slate-700'
@@ -142,7 +155,7 @@ export function HeaderBar({
                   />
                 )}
                 <span className="relative z-10">{item.label}</span>
-              </button>
+              </motion.button>
             );
           })}
         </div>
@@ -246,6 +259,40 @@ export function HeaderBar({
               : syncStatus === 'offline'
               ? t.cloudOffline
               : t.cloudLocalOnly}
+          </span>
+        </motion.button>
+
+        {/* Light / Dark Theme Toggle */}
+        <motion.button
+          whileHover={{ scale: 1.06 }}
+          whileTap={{ scale: 0.9, rotate: theme === 'light' ? -12 : 12 }}
+          transition={{ type: 'spring', stiffness: 520, damping: 18 }}
+          type="button"
+          onClick={onToggleTheme}
+          title={theme === 'light' ? t.switchToDark : t.switchToLight}
+          aria-label={theme === 'light' ? t.switchToDark : t.switchToLight}
+          className={`neu-btn h-9 sm:h-10 px-3 rounded-2xl flex items-center gap-1.5 text-xs font-semibold cursor-pointer ${
+            theme === 'dark' ? 'text-amber-300' : 'text-slate-600'
+          }`}
+        >
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.span
+              key={theme}
+              initial={{ opacity: 0, rotate: -70, scale: 0.6 }}
+              animate={{ opacity: 1, rotate: 0, scale: 1 }}
+              exit={{ opacity: 0, rotate: 70, scale: 0.6 }}
+              transition={{ type: 'spring', stiffness: 480, damping: 22 }}
+              className="flex items-center"
+            >
+              {theme === 'dark' ? (
+                <Sun className="w-4 h-4" />
+              ) : (
+                <Moon className="w-4 h-4" />
+              )}
+            </motion.span>
+          </AnimatePresence>
+          <span className="hidden lg:inline">
+            {theme === 'dark' ? t.themeDark : t.themeLight}
           </span>
         </motion.button>
 

@@ -16,6 +16,11 @@
     min-height: 100dvh;
     overflow-x: hidden;
     -webkit-tap-highlight-color: transparent;
+    transition: background-color 0.35s ease, color 0.35s ease;
+  }
+
+  html.dark {
+    color-scheme: dark;
   }
 
   /* Ensure Myanmar script diacritics have comfortable vertical breathing room */
@@ -106,4 +111,211 @@
 /* Tabular numbers for steady animated balance counters */
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* ============================================================
+   Dark Mode — Neumorphic + Glassmorphic (#141821 / #1c212e)
+   ============================================================ */
+html.dark body {
+  background-color: #141821;
+  color: #e6ebf5;
+}
+
+html.dark .suu-ambient-bg {
+  background:
+    radial-gradient(circle at 12% 14%, rgba(56, 189, 248, 0.11) 0%, transparent 42%),
+    radial-gradient(circle at 86% 18%, rgba(129, 140, 248, 0.1) 0%, transparent 44%),
+    radial-gradient(circle at 74% 82%, rgba(52, 211, 153, 0.08) 0%, transparent 46%),
+    linear-gradient(155deg, #141821 0%, #171c28 52%, #12161f 100%);
+}
+
+html.dark .glass-neu {
+  background: linear-gradient(145deg, rgba(33, 40, 56, 0.78), rgba(24, 29, 42, 0.68));
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.075);
+  box-shadow:
+    12px 14px 30px rgba(4, 7, 13, 0.62),
+    -7px -7px 20px rgba(255, 255, 255, 0.035),
+    inset 0 1px 0 rgba(255, 255, 255, 0.045);
+  transition: background 0.35s ease, box-shadow 0.35s ease, border-color 0.35s ease;
+}
+
+html.dark .glass-neu-elevated {
+  background: linear-gradient(150deg, rgba(36, 44, 62, 0.9), rgba(24, 29, 42, 0.82));
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow:
+    18px 22px 44px rgba(3, 6, 12, 0.72),
+    -8px -8px 24px rgba(255, 255, 255, 0.035),
+    inset 0 1px 0 rgba(255, 255, 255, 0.055);
+}
+
+html.dark .neu-btn {
+  background: linear-gradient(145deg, #232a39, #1a202c);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  box-shadow:
+    5px 5px 13px rgba(4, 7, 12, 0.62),
+    -4px -4px 11px rgba(255, 255, 255, 0.04);
+}
+
+html.dark .neu-btn:hover {
+  background: linear-gradient(145deg, #293143, #1d2431);
+}
+
+html.dark .neu-btn:active {
+  box-shadow:
+    inset 4px 4px 9px rgba(4, 7, 12, 0.68),
+    inset -3px -3px 8px rgba(255, 255, 255, 0.04);
+}
+
+html.dark .neu-btn-primary {
+  background: linear-gradient(145deg, #4b7fb5, #35618f);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #f8fafc;
+  box-shadow:
+    6px 9px 18px rgba(6, 14, 25, 0.6),
+    -4px -4px 12px rgba(255, 255, 255, 0.035),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+html.dark .neu-btn-primary:hover {
+  background: linear-gradient(145deg, #568cc4, #3c6b9b);
+}
+
+html.dark .neu-inset {
+  background: linear-gradient(145deg, #161b26, #1e2432);
+  border: 1px solid rgba(255, 255, 255, 0.045);
+  box-shadow:
+    inset 4px 4px 10px rgba(4, 7, 12, 0.62),
+    inset -3px -3px 9px rgba(255, 255, 255, 0.035);
+}
+
+html.dark .neu-icon-well {
+  background: linear-gradient(145deg, rgba(36, 44, 61, 0.85), rgba(23, 28, 40, 0.85));
+  border: 1px solid rgba(255, 255, 255, 0.065);
+  box-shadow:
+    4px 4px 11px rgba(4, 7, 12, 0.55),
+    -3px -3px 9px rgba(255, 255, 255, 0.035);
+}
+
+html.dark input,
+html.dark select,
+html.dark textarea {
+  color: #e8edf7;
+}
+
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: #6f7d96;
+}
+
+html.dark option {
+  background-color: #1c212e;
+  color: #e6ebf5;
+}
+
+/* Typography overrides for soft slate text on dark surfaces */
+html.dark .text-slate-900 { color: #f4f7fc; }
+html.dark .text-slate-800 { color: #e7ecf6; }
+html.dark .text-slate-700 { color: #d4dcec; }
+html.dark .text-slate-600 { color: #b6c1d5; }
+html.dark .text-slate-500 { color: #8f9db5; }
+html.dark .text-slate-400 { color: #6f7d96; }
+html.dark .text-slate-300 { color: #5c6982; }
+
+html.dark .text-emerald-700,
+html.dark .text-emerald-800 { color: #6ee7b7; }
+html.dark .text-rose-700,
+html.dark .text-rose-800 { color: #fda4af; }
+html.dark .text-amber-700,
+html.dark .text-amber-800 { color: #fcd34d; }
+html.dark .text-sky-700,
+html.dark .text-sky-800 { color: #7dd3fc; }
+html.dark .text-violet-700,
+html.dark .text-violet-800 { color: #c4b5fd; }
+html.dark .text-teal-700,
+html.dark .text-teal-800 { color: #5eead4; }
+html.dark .text-indigo-700,
+html.dark .text-indigo-800 { color: #a5b4fc; }
+html.dark .text-sky-600 { color: #38bdf8; }
+html.dark .text-emerald-600 { color: #34d399; }
+html.dark .text-rose-600 { color: #fb7185; }
+html.dark .text-amber-600 { color: #fbbf24; }
+
+/* Frosted dark glass surfaces replacing light white utility fills */
+html.dark .bg-white { background-color: rgba(32, 39, 55, 0.9); }
+html.dark .bg-white\/95 { background-color: rgba(34, 42, 59, 0.95); }
+html.dark .bg-white\/90 { background-color: rgba(32, 39, 55, 0.92); }
+html.dark .bg-white\/85 { background-color: rgba(32, 39, 55, 0.86); }
+html.dark .bg-white\/80 { background-color: rgba(32, 39, 55, 0.82); }
+html.dark .bg-white\/75 { background-color: rgba(32, 39, 55, 0.76); }
+html.dark .bg-white\/70 { background-color: rgba(32, 39, 55, 0.72); }
+html.dark .bg-white\/65 { background-color: rgba(32, 39, 55, 0.68); }
+html.dark .bg-white\/60 { background-color: rgba(32, 39, 55, 0.64); }
+html.dark .bg-white\/50 { background-color: rgba(32, 39, 55, 0.5); }
+
+html.dark .border-white { border-color: rgba(255, 255, 255, 0.09); }
+html.dark .border-white\/80 { border-color: rgba(255, 255, 255, 0.09); }
+html.dark .border-white\/70 { border-color: rgba(255, 255, 255, 0.08); }
+html.dark .border-white\/60 { border-color: rgba(255, 255, 255, 0.07); }
+html.dark .border-slate-200\/80,
+html.dark .border-slate-200\/70 { border-color: rgba(255, 255, 255, 0.08); }
+html.dark .bg-slate-300\/60 { background-color: rgba(148, 163, 184, 0.25); }
+html.dark .bg-slate-100\/80 { background-color: rgba(45, 54, 73, 0.78); }
+html.dark .bg-slate-200\/70 { background-color: rgba(51, 61, 82, 0.72); }
+html.dark .bg-slate-800 { background-color: #3b4964; }
+html.dark .bg-slate-700 { background-color: #44546f; }
+
+html.dark .bg-rose-50,
+html.dark .bg-rose-50\/90,
+html.dark .bg-rose-50\/85,
+html.dark .bg-rose-50\/80,
+html.dark .bg-rose-50\/75,
+html.dark .bg-rose-50\/70 { background-color: rgba(244, 63, 94, 0.13); }
+html.dark .bg-rose-100\/80 { background-color: rgba(244, 63, 94, 0.19); }
+html.dark .bg-emerald-50,
+html.dark .bg-emerald-50\/90,
+html.dark .bg-emerald-50\/85 { background-color: rgba(16, 185, 129, 0.13); }
+html.dark .bg-emerald-100,
+html.dark .bg-emerald-100\/80 { background-color: rgba(16, 185, 129, 0.19); }
+html.dark .bg-amber-100,
+html.dark .bg-amber-100\/80 { background-color: rgba(245, 158, 11, 0.19); }
+html.dark .bg-amber-50\/80 { background-color: rgba(245, 158, 11, 0.13); }
+html.dark .bg-sky-50\/75,
+html.dark .bg-sky-100\/80 { background-color: rgba(14, 165, 233, 0.17); }
+html.dark .bg-violet-100\/80 { background-color: rgba(139, 92, 246, 0.19); }
+html.dark .bg-teal-100\/80 { background-color: rgba(20, 184, 166, 0.19); }
+html.dark .bg-indigo-100\/80 { background-color: rgba(99, 102, 241, 0.19); }
+
+html.dark .border-rose-200\/80,
+html.dark .border-rose-200\/70 { border-color: rgba(244, 63, 94, 0.28); }
+html.dark .border-sky-200\/70 { border-color: rgba(14, 165, 233, 0.28); }
+html.dark .border-emerald-200\/80 { border-color: rgba(16, 185, 129, 0.28); }
+
+/* Soft dark gradient tiles for category/account icon wells */
+html.dark .from-sky-50\/90 {
+  background-image: linear-gradient(135deg, rgba(56, 189, 248, 0.24), rgba(14, 165, 233, 0.1));
+}
+html.dark .from-emerald-50\/90 {
+  background-image: linear-gradient(135deg, rgba(52, 211, 153, 0.24), rgba(16, 185, 129, 0.1));
+}
+html.dark .from-amber-50\/90 {
+  background-image: linear-gradient(135deg, rgba(251, 191, 36, 0.24), rgba(245, 158, 11, 0.1));
+}
+html.dark .from-violet-50\/90 {
+  background-image: linear-gradient(135deg, rgba(167, 139, 250, 0.24), rgba(139, 92, 246, 0.1));
+}
+html.dark .from-rose-50\/90 {
+  background-image: linear-gradient(135deg, rgba(251, 113, 133, 0.24), rgba(244, 63, 94, 0.1));
+}
+html.dark .from-teal-50\/90 {
+  background-image: linear-gradient(135deg, rgba(45, 212, 191, 0.24), rgba(20, 184, 166, 0.1));
+}
+html.dark .from-indigo-50\/90 {
+  background-image: linear-gradient(135deg, rgba(129, 140, 248, 0.24), rgba(99, 102, 241, 0.1));
+}
+html.dark .from-slate-100\/90 {
+  background-image: linear-gradient(135deg, rgba(148, 163, 184, 0.24), rgba(100, 116, 139, 0.1));
 }

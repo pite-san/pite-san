@@ -18,6 +18,7 @@ import {
 } from '../../types/finance';
 import { Translations } from '../../i18n/translations';
 import { CURRENCIES, convertCurrency } from '../../utils/currency';
+import { parseAmountInput } from '../../utils/parseAmount';
 import { getAccountDisplayName } from '../../utils/accountHelpers';
 import { ACCENT_STYLES } from '../ui/AccountIcon';
 import { CategoryIcon, getCategoryDisplayName } from '../ui/CategoryIcon';
@@ -126,7 +127,7 @@ export function TransactionFormModal({
     e.preventDefault();
     setErrorMsg('');
 
-    const parsed = parseFloat(amountInput);
+    const parsed = parseAmountInput(amountInput);
     if (!Number.isFinite(parsed) || parsed <= 0) return;
     if (!accountId) return;
 
@@ -211,8 +212,9 @@ export function TransactionFormModal({
                 type="number"
                 required
                 autoFocus
-                min="0.01"
-                step={currencyMeta.decimals === 0 ? '1' : '0.01'}
+                inputMode="decimal"
+                min="0"
+                step="any"
                 value={amountInput}
                 onChange={(e) => setAmountInput(e.target.value)}
                 placeholder="0"

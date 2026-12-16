@@ -13,6 +13,7 @@ import {
   Plus,
   Receipt,
   Search,
+  Share2,
   SlidersHorizontal,
   Tags,
   Wallet,
@@ -48,8 +49,11 @@ import {
 } from './utils/soundEffects';
 import { auth, isFirebaseConfigured } from './services/firebase';
 import {
+  fetchWorkspaceFromCloud,
   pushWorkspaceToCloud,
   subscribeWorkspaceCloud,
+  WorkspacePayload,
+  WorkspaceSnapshotData,
 } from './services/cloudSync';
 import { HeaderBar } from './components/HeaderBar';
 import { SummaryHero } from './components/SummaryHero';
@@ -63,6 +67,7 @@ import { PaymentSettingsModal } from './components/modals/PaymentSettingsModal';
 import { SplitBillFormModal } from './components/modals/SplitBillFormModal';
 import { WhatsAppVoucherModal } from './components/modals/WhatsAppVoucherModal';
 import { CloudSyncModal } from './components/modals/CloudSyncModal';
+import { DateRangeStatementModal } from './components/modals/DateRangeStatementModal';
 import { NotificationCenterModal } from './components/modals/NotificationCenterModal';
 import { DayByDayFeed } from './components/transactions/DayByDayFeed';
 import {
@@ -72,13 +77,12 @@ import {
 import { CategoryBreakdownCard } from './components/transactions/CategoryBreakdownCard';
 import { SplitBillsView } from './components/split/SplitBillsView';
 import { AnimatedNumber } from './components/ui/AnimatedNumber';
-
-interface BeforeInstallPromptEvent extends Event {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
-}
+import { InstallAppBanner } from './components/InstallAppBanner';
+import { CelebrationBurst } from './components/CelebrationBurst';
+import { BeforeInstallPromptEvent } from './utils/pwa';
 
 type MainTab = 'accounts' | 'transactions' | 'calendar' | 'split';
+type ThemeMode = 'light' | 'dark';
 type FilterTab = 'all' | 'standard' | 'partner';
 
 const STORAGE_ACCOUNTS_KEY = 'suu-buu:accounts:v1';
@@ -89,6 +93,7 @@ const STORAGE_PAYMENT_DETAILS_KEY = 'suu-buu:payment-details:v1';
 const STORAGE_LANG_KEY = 'suu-buu:lang:v1';
 const STORAGE_CURRENCY_KEY = 'suu-buu:currency:v1';
 const STORAGE_SOUND_KEY = 'suu-buu:sound:v1';
+const STORAGE_THEME_KEY = 'suu-buu:theme:v1';
 const STORAGE_REMINDER_ENABLED_KEY = 'suu-buu:reminder-enabled:v1';
 const STORAGE_REMINDER_TIME_KEY = 'suu-buu:reminder-time:v1';
 const STORAGE_LAST_NOTIF_DATE_KEY = 'suu-buu:last-notif-date:v1';
@@ -182,6 +187,67 @@ function loadInitialCurrency(): CurrencyCode {
   return 'IDR';
 }
 
+function loadInitialTheme(): ThemeMode {
+  try {
+    const raw = localStorage.getItem(STORAGE_THEME_KEY);
+    if (raw === 'light' || raw === 'dark') return raw;
+  } catch {
+    // ignore
+  }
+  if (
+    typeof window !== 'undefined' &&
+    window.matchMedia?.('(prefers-color-scheme: dark)').matches
+  ) {
+    return 'dark';
+  }
+  return 'light';
+}
+
+interface LocalWorkspaceState {
+  accounts: Account[];
+  transactions: Transaction[];
+  categories: TransactionCategory[];
+  splitBills: SplitBill[];
+  lang: Language;
+  currency: CurrencyCode;
+  soundEnabled: boolean;
+  dailyReminderEnabled: boolean;
+  dailyReminderTime: string;
+  paymentDetails: PaymentTransferDetails;
+  theme: ThemeMode;
+}
+
+function workspaceFingerprints(state: LocalWorkspaceState) {
+  return {
+    accounts: JSON.stringify(state.accounts),
+    transactions: JSON.stringify(state.transactions),
+    categories: JSON.stringify(state.categories),
+    splitBills: JSON.stringify(state.splitBills),
+    preferences: JSON.stringify({
+      lang: state.lang,
+      currency: state.currency,
+      soundEnabled: state.soundEnabled,
+      dailyReminderEnabled: state.dailyReminderEnabled,
+      dailyReminderTime: state.dailyReminderTime,
+      paymentDetails: state.paymentDetails,
+      theme: state.theme,
+    }),
+  };
+}
+
+/**
+ * Returns true only when the local workspace contains data the user created
+ * or customized beyond the starter/demo seed data.
+ */
+function hasUserCreatedNonDefaultData(state: LocalWorkspaceState): boolean {
+  return (
+    JSON.stringify(state.accounts) !== JSON.stringify(SEED_ACCOUNTS) ||
+    JSON.stringify(state.transactions) !== JSON.stringify(SEED_TRANSACTIONS) ||
+    JSON.stringify(state.categories) !== JSON.stringify(SEED_CATEGORIES) ||
+    JSON.stringify(state.splitBills) !== JSON.stringify(SEED_SPLIT_BILLS)
+  );
+}
+
 function shiftMonthKey(monthKey: string, delta: number): string {
   const [y, m] = monthKey.split('-').map(Number);
   const d = new Date(y, (m || 1) - 1 + delta, 1);
@@ -198,6 +264,7 @@ export function App() {
   );
   const [lang, setLang] = useState<Language>(loadInitialLang);
   const [currency, setCurrency] = useState<CurrencyCode>(loadInitialCurrency);
+  const [theme, setTheme] = useState<ThemeMode>(loadInitialTheme);
   const [soundEnabled, setSoundEnabled] = useState<boolean>(() => {
     try {
       const raw = localStorage.getItem(STORAGE_SOUND_KEY);
@@ -227,8 +294,17 @@ export function App() {
   const [syncStatus, setSyncStatus] = useState<'local' | 'syncing' | 'synced' | 'offline'>('local');
   const [cloudModalOpen, setCloudModalOpen] = useState(false);
   const [notifModalOpen, setNotifModalOpen] = useState(false);
-  const isApplyingCloudRef = useRef(false);
   const cloudHydratedRef = useRef(false);
+  const activeUidRef = useRef<string | null>(null);
+  const lastSyncedFingerprintRef = useRef({
+    accounts: '',
+    transactions: '',
+    categories: '',
+    splitBills: '',
+    preferences: '',
+  });
+  const pendingCloudPushRef = useRef<WorkspacePayload>({});
+  const cloudPushTimerRef = useRef<number | null>(null);
 
   const [mainTab, setMainTab] = useState<MainTab>('accounts');
   const [filterTab, setFilterTab] = useState<FilterTab>('all');
@@ -242,6 +318,16 @@ export function App() {
 
   // PWA install prompt
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+
+  // Statement modal + celebratory animation state
+  const [statementModalOpen, setStatementModalOpen] = useState(false);
+  const [celebration, setCelebration] = useState<{
+    trigger: number;
+    tone: 'emerald' | 'amber';
+  }>({ trigger: 0, tone: 'emerald' });
+  const triggerCelebration = (tone: 'emerald' | 'amber' = 'emerald') => {
+    setCelebration((prev) => ({ trigger: prev.trigger + 1, tone }));
+  };
 
   // Account Modals
   const [formOpen, setFormOpen] = useState(false);
@@ -281,6 +367,21 @@ export function App() {
       // ignore
     }
   }, [currency]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.toggle('dark', theme === 'dark');
+    root.style.colorScheme = theme;
+    try {
+      localStorage.setItem(STORAGE_THEME_KEY, theme);
+    } catch {
+      // ignore
+    }
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) {
+      themeMeta.setAttribute('content', theme === 'dark' ? '#141821' : '#e9eff6');
+    }
+  }, [theme]);
 
   useEffect(() => {
     try {
@@ -366,6 +467,7 @@ export function App() {
     dailyReminderEnabled,
     dailyReminderTime,
     paymentDetails,
+    theme,
   });
   latestLocalStateRef.current = {
     accounts,
@@ -378,123 +480,259 @@ export function App() {
     dailyReminderEnabled,
     dailyReminderTime,
     paymentDetails,
+    theme,
+  };
+
+  const applyCloudSnapshot = (data: WorkspaceSnapshotData) => {
+    const snap = latestLocalStateRef.current;
+    const nextAccounts = data.accounts ?? snap.accounts;
+    const nextTransactions = data.transactions ?? snap.transactions;
+    const nextCategories = data.categories ?? snap.categories;
+    const nextSplitBills = data.splitBills ?? snap.splitBills;
+    const nextPrefs = data.preferences
+      ? {
+          lang: data.preferences.lang ?? snap.lang,
+          currency: data.preferences.currency ?? snap.currency,
+          soundEnabled:
+            typeof data.preferences.soundEnabled === 'boolean'
+              ? data.preferences.soundEnabled
+              : snap.soundEnabled,
+          dailyReminderEnabled:
+            typeof data.preferences.dailyReminderEnabled === 'boolean'
+              ? data.preferences.dailyReminderEnabled
+              : snap.dailyReminderEnabled,
+          dailyReminderTime:
+            data.preferences.dailyReminderTime ?? snap.dailyReminderTime,
+          paymentDetails: data.preferences.paymentDetails ?? snap.paymentDetails,
+          theme:
+            data.preferences.theme === 'dark' || data.preferences.theme === 'light'
+              ? data.preferences.theme
+              : snap.theme,
+        }
+      : {
+          lang: snap.lang,
+          currency: snap.currency,
+          soundEnabled: snap.soundEnabled,
+          dailyReminderEnabled: snap.dailyReminderEnabled,
+          dailyReminderTime: snap.dailyReminderTime,
+          paymentDetails: snap.paymentDetails,
+          theme: snap.theme,
+        };
+
+    // Record the hydrated values so the push effects below don't echo cloud
+    // data straight back to Firestore.
+    lastSyncedFingerprintRef.current = workspaceFingerprints({
+      accounts: nextAccounts,
+      transactions: nextTransactions,
+      categories: nextCategories,
+      splitBills: nextSplitBills,
+      ...nextPrefs,
+    });
+
+    setAccounts(nextAccounts);
+    setTransactions(nextTransactions);
+    setCategories(nextCategories);
+    setSplitBills(nextSplitBills);
+    setLang(nextPrefs.lang);
+    setCurrency(nextPrefs.currency);
+    setSoundEnabled(nextPrefs.soundEnabled);
+    setDailyReminderEnabled(nextPrefs.dailyReminderEnabled);
+    setDailyReminderTime(nextPrefs.dailyReminderTime);
+    setPaymentDetails(nextPrefs.paymentDetails);
+    setTheme(nextPrefs.theme);
+  };
+
+  const scheduleCloudPush = (payload: WorkspacePayload) => {
+    if (!activeUidRef.current) return;
+    pendingCloudPushRef.current = { ...pendingCloudPushRef.current, ...payload };
+    setSyncStatus(navigator.onLine ? 'syncing' : 'offline');
+
+    if (cloudPushTimerRef.current !== null) {
+      window.clearTimeout(cloudPushTimerRef.current);
+    }
+
+    cloudPushTimerRef.current = window.setTimeout(() => {
+      cloudPushTimerRef.current = null;
+      const uid = activeUidRef.current;
+      const toPush = pendingCloudPushRef.current;
+      pendingCloudPushRef.current = {};
+      if (!uid || Object.keys(toPush).length === 0) return;
+
+      pushWorkspaceToCloud(uid, toPush)
+        .then(() => {
+          if (activeUidRef.current === uid) {
+            setSyncStatus(navigator.onLine ? 'synced' : 'offline');
+          }
+        })
+        .catch(() => {
+          if (activeUidRef.current === uid) {
+            setSyncStatus('offline');
+          }
+        });
+    }, 600);
   };
 
   useEffect(() => {
-    if (!user) return;
-
-    const unsubscribe = subscribeWorkspaceCloud(
-      user.uid,
-      (data, isEmpty) => {
-        if (isEmpty && !cloudHydratedRef.current) {
-          cloudHydratedRef.current = true;
-          const snap = latestLocalStateRef.current;
-          setSyncStatus('syncing');
-          pushWorkspaceToCloud(user.uid, {
-            accounts: snap.accounts,
-            transactions: snap.transactions,
-            categories: snap.categories,
-            splitBills: snap.splitBills,
-            preferences: {
-              lang: snap.lang,
-              currency: snap.currency,
-              soundEnabled: snap.soundEnabled,
-              dailyReminderEnabled: snap.dailyReminderEnabled,
-              dailyReminderTime: snap.dailyReminderTime,
-              paymentDetails: snap.paymentDetails,
-            },
-          })
-            .then(() => setSyncStatus(navigator.onLine ? 'synced' : 'offline'))
-            .catch(() => setSyncStatus('offline'));
-          return;
-        }
-
-        cloudHydratedRef.current = true;
-        isApplyingCloudRef.current = true;
-
-        if (data.accounts && data.accounts.length > 0) setAccounts(data.accounts);
-        if (data.transactions) setTransactions(data.transactions);
-        if (data.categories && data.categories.length > 0) setCategories(data.categories);
-        if (data.splitBills) setSplitBills(data.splitBills);
-        if (data.preferences) {
-          if (data.preferences.lang) setLang(data.preferences.lang);
-          if (data.preferences.currency) setCurrency(data.preferences.currency);
-          if (typeof data.preferences.soundEnabled === 'boolean') {
-            setSoundEnabled(data.preferences.soundEnabled);
-          }
-          if (typeof data.preferences.dailyReminderEnabled === 'boolean') {
-            setDailyReminderEnabled(data.preferences.dailyReminderEnabled);
-          }
-          if (data.preferences.dailyReminderTime) {
-            setDailyReminderTime(data.preferences.dailyReminderTime);
-          }
-          if (data.preferences.paymentDetails) {
-            setPaymentDetails(data.preferences.paymentDetails);
-          }
-        }
-
-        queueMicrotask(() => {
-          isApplyingCloudRef.current = false;
-        });
-
-        if (!navigator.onLine || (data.fromCache && data.hasPendingWrites)) {
-          setSyncStatus('offline');
-        } else if (data.hasPendingWrites) {
-          setSyncStatus('syncing');
-        } else {
-          setSyncStatus('synced');
-        }
-      },
-      () => {
-        setSyncStatus('offline');
+    if (!user) {
+      activeUidRef.current = null;
+      cloudHydratedRef.current = false;
+      if (cloudPushTimerRef.current !== null) {
+        window.clearTimeout(cloudPushTimerRef.current);
+        cloudPushTimerRef.current = null;
       }
-    );
+      pendingCloudPushRef.current = {};
+      return;
+    }
 
-    return () => unsubscribe();
+    const uid = user.uid;
+    activeUidRef.current = uid;
+    cloudHydratedRef.current = false;
+    let cancelled = false;
+    let unsubscribe: (() => void) | null = null;
+
+    const seedLocalDataIfNeeded = async () => {
+      const snap = latestLocalStateRef.current;
+      lastSyncedFingerprintRef.current = workspaceFingerprints(snap);
+
+      // Never seed starter/demo data into an empty cloud workspace.
+      if (!hasUserCreatedNonDefaultData(snap)) {
+        setSyncStatus(navigator.onLine ? 'synced' : 'offline');
+        return;
+      }
+
+      setSyncStatus(navigator.onLine ? 'syncing' : 'offline');
+      try {
+        await pushWorkspaceToCloud(uid, {
+          accounts: snap.accounts,
+          transactions: snap.transactions,
+          categories: snap.categories,
+          splitBills: snap.splitBills,
+          preferences: {
+            lang: snap.lang,
+            currency: snap.currency,
+            soundEnabled: snap.soundEnabled,
+            dailyReminderEnabled: snap.dailyReminderEnabled,
+            dailyReminderTime: snap.dailyReminderTime,
+            paymentDetails: snap.paymentDetails,
+            theme: snap.theme,
+          },
+        });
+        if (!cancelled) {
+          setSyncStatus(navigator.onLine ? 'synced' : 'offline');
+        }
+      } catch {
+        if (!cancelled) setSyncStatus('offline');
+      }
+    };
+
+    const start = async () => {
+      setSyncStatus(navigator.onLine ? 'syncing' : 'offline');
+
+      // Cloud Firestore is the source of truth: fetch existing data FIRST.
+      const cloud = await fetchWorkspaceFromCloud(uid);
+      if (cancelled) return;
+
+      if (cloud.exists) {
+        applyCloudSnapshot(cloud.data);
+        cloudHydratedRef.current = true;
+        setSyncStatus(
+          cloud.data.fromCache || !navigator.onLine ? 'offline' : 'synced'
+        );
+      } else {
+        cloudHydratedRef.current = true;
+        await seedLocalDataIfNeeded();
+        if (cancelled) return;
+      }
+
+      unsubscribe = subscribeWorkspaceCloud(
+        uid,
+        (data, isEmpty) => {
+          if (cancelled || isEmpty) return;
+          // Ignore cached snapshots so stale local cache never overwrites the
+          // authoritative data we already fetched from the server.
+          if (data.fromCache) return;
+
+          applyCloudSnapshot(data);
+          if (!navigator.onLine) {
+            setSyncStatus('offline');
+          } else if (data.hasPendingWrites) {
+            setSyncStatus('syncing');
+          } else {
+            setSyncStatus('synced');
+          }
+        },
+        () => {
+          if (!cancelled) setSyncStatus('offline');
+        }
+      );
+    };
+
+    void start();
+
+    return () => {
+      cancelled = true;
+      if (unsubscribe) unsubscribe();
+      if (activeUidRef.current === uid) {
+        activeUidRef.current = null;
+      }
+      cloudHydratedRef.current = false;
+      if (cloudPushTimerRef.current !== null) {
+        window.clearTimeout(cloudPushTimerRef.current);
+        cloudPushTimerRef.current = null;
+      }
+      pendingCloudPushRef.current = {};
+    };
   }, [user]);
 
-  // Push local changes to Firestore whenever user is signed in
+  // Push local changes to Firestore in the background (debounced), only after
+  // cloud hydration has completed and only for slices that actually changed.
   useEffect(() => {
-    if (!user || !cloudHydratedRef.current || isApplyingCloudRef.current) return;
-    setSyncStatus(navigator.onLine ? 'syncing' : 'offline');
-    pushWorkspaceToCloud(user.uid, { accounts })
-      .then(() => setSyncStatus(navigator.onLine ? 'synced' : 'offline'))
-      .catch(() => setSyncStatus('offline'));
+    if (!user || !cloudHydratedRef.current) return;
+    const fp = JSON.stringify(accounts);
+    if (fp === lastSyncedFingerprintRef.current.accounts) return;
+    lastSyncedFingerprintRef.current.accounts = fp;
+    scheduleCloudPush({ accounts });
   }, [accounts, user]);
 
   useEffect(() => {
-    if (!user || !cloudHydratedRef.current || isApplyingCloudRef.current) return;
-    setSyncStatus(navigator.onLine ? 'syncing' : 'offline');
-    pushWorkspaceToCloud(user.uid, { transactions })
-      .then(() => setSyncStatus(navigator.onLine ? 'synced' : 'offline'))
-      .catch(() => setSyncStatus('offline'));
+    if (!user || !cloudHydratedRef.current) return;
+    const fp = JSON.stringify(transactions);
+    if (fp === lastSyncedFingerprintRef.current.transactions) return;
+    lastSyncedFingerprintRef.current.transactions = fp;
+    scheduleCloudPush({ transactions });
   }, [transactions, user]);
 
   useEffect(() => {
-    if (!user || !cloudHydratedRef.current || isApplyingCloudRef.current) return;
-    pushWorkspaceToCloud(user.uid, { categories }).catch(() => undefined);
+    if (!user || !cloudHydratedRef.current) return;
+    const fp = JSON.stringify(categories);
+    if (fp === lastSyncedFingerprintRef.current.categories) return;
+    lastSyncedFingerprintRef.current.categories = fp;
+    scheduleCloudPush({ categories });
   }, [categories, user]);
 
   useEffect(() => {
-    if (!user || !cloudHydratedRef.current || isApplyingCloudRef.current) return;
-    setSyncStatus(navigator.onLine ? 'syncing' : 'offline');
-    pushWorkspaceToCloud(user.uid, { splitBills })
-      .then(() => setSyncStatus(navigator.onLine ? 'synced' : 'offline'))
-      .catch(() => setSyncStatus('offline'));
+    if (!user || !cloudHydratedRef.current) return;
+    const fp = JSON.stringify(splitBills);
+    if (fp === lastSyncedFingerprintRef.current.splitBills) return;
+    lastSyncedFingerprintRef.current.splitBills = fp;
+    scheduleCloudPush({ splitBills });
   }, [splitBills, user]);
 
   useEffect(() => {
-    if (!user || !cloudHydratedRef.current || isApplyingCloudRef.current) return;
-    pushWorkspaceToCloud(user.uid, {
-      preferences: {
-        lang,
-        currency,
-        soundEnabled,
-        dailyReminderEnabled,
-        dailyReminderTime,
-        paymentDetails,
-      },
-    }).catch(() => undefined);
+    if (!user || !cloudHydratedRef.current) return;
+    const prefs = {
+      lang,
+      currency,
+      soundEnabled,
+      dailyReminderEnabled,
+      dailyReminderTime,
+      paymentDetails,
+      theme,
+    };
+    const fp = JSON.stringify(prefs);
+    if (fp === lastSyncedFingerprintRef.current.preferences) return;
+    lastSyncedFingerprintRef.current.preferences = fp;
+    scheduleCloudPush({ preferences: prefs });
   }, [
     lang,
     currency,
@@ -502,6 +740,7 @@ export function App() {
     dailyReminderEnabled,
     dailyReminderTime,
     paymentDetails,
+    theme,
     user,
   ]);
 
@@ -520,11 +759,12 @@ export function App() {
     };
   }, []);
 
-  const handleInstallPWA = async () => {
-    if (!deferredPrompt) return;
+  const handleInstallPWA = async (): Promise<boolean> => {
+    if (!deferredPrompt) return false;
     await deferredPrompt.prompt();
     await deferredPrompt.userChoice;
     setDeferredPrompt(null);
+    return true;
   };
 
   const handleResetDemo = () => {
@@ -928,8 +1168,10 @@ export function App() {
       );
       setAccounts((prev) => applyTransactionEditToAccounts(prev, prevTx, updatedTx));
       setActiveMonth(updatedTx.date.slice(0, 7));
-      if (updatedTx.type === 'income') playCoinChime();
-      else playSaveChime();
+      if (updatedTx.type === 'income') {
+        playCoinChime();
+        triggerCelebration('emerald');
+      } else playSaveChime();
       return;
     }
 
@@ -941,8 +1183,10 @@ export function App() {
     setTransactions((prev) => [newTx, ...prev]);
     setAccounts((prev) => syncAccountsForTransaction(prev, newTx, 1));
     setActiveMonth(newTx.date.slice(0, 7));
-    if (newTx.type === 'income') playCoinChime();
-    else playSaveChime();
+    if (newTx.type === 'income') {
+      playCoinChime();
+      triggerCelebration('emerald');
+    } else playSaveChime();
   };
 
   const handleDeleteTransaction = (txId: string) => {
@@ -1197,6 +1441,7 @@ export function App() {
       })
     );
     playCoinChime();
+    triggerCelebration('amber');
   };
 
   const openCreateAccountModal = (kind: AccountKind) => {
@@ -1226,7 +1471,9 @@ export function App() {
             setCurrency(next);
           }}
           canInstallPWA={Boolean(deferredPrompt)}
-          onInstallPWA={handleInstallPWA}
+          onInstallPWA={() => {
+            void handleInstallPWA();
+          }}
           onResetDemo={() => {
             playPop();
             handleResetDemo();
@@ -1237,6 +1484,11 @@ export function App() {
             setAudioEngineEnabled(next);
             setSoundEnabled(next);
             if (next) playClick();
+          }}
+          theme={theme}
+          onToggleTheme={() => {
+            playClick();
+            setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
           }}
           notificationCount={activeNotificationCount}
           onOpenNotifications={() => {
@@ -1268,9 +1520,12 @@ export function App() {
               const Icon = item.icon;
               const active = mainTab === item.key;
               return (
-                <button
+                <motion.button
                   key={item.key}
                   type="button"
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.95 }}
+                  transition={{ type: 'spring', stiffness: 520, damping: 24 }}
                   onClick={() => {
                     playClick();
                     setMainTab(item.key);
@@ -1282,13 +1537,13 @@ export function App() {
                   {active && (
                     <motion.span
                       layoutId="main-nav-pill"
-                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                      transition={{ type: 'spring', stiffness: 520, damping: 26 }}
                       className="absolute inset-0 rounded-xl bg-white/95 shadow-xs border border-white"
                     />
                   )}
                   <Icon className="w-4 h-4 relative z-10" />
                   <span className="relative z-10">{item.label}</span>
-                </button>
+                </motion.button>
               );
             })}
           </nav>
@@ -1339,10 +1594,10 @@ export function App() {
           {mainTab === 'accounts' && (
             <motion.div
               key="view-accounts"
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.2 }}
+              initial={{ opacity: 0, y: 12, scale: 0.995 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -8, scale: 0.995 }}
+              transition={{ type: 'spring', stiffness: 380, damping: 32, opacity: { duration: 0.18 } }}
               className="space-y-8"
             >
               <SummaryHero
@@ -1403,9 +1658,11 @@ export function App() {
                     ).map((tab) => {
                       const active = filterTab === tab.key;
                       return (
-                        <button
+                        <motion.button
                           key={tab.key}
                           type="button"
+                          whileTap={{ scale: 0.95 }}
+                          transition={{ type: 'spring', stiffness: 520, damping: 24 }}
                           onClick={() => setFilterTab(tab.key)}
                           className={`relative px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
                             active
@@ -1421,7 +1678,7 @@ export function App() {
                             />
                           )}
                           <span className="relative z-10">{tab.label}</span>
-                        </button>
+                        </motion.button>
                       );
                     })}
                   </div>
@@ -1516,10 +1773,10 @@ export function App() {
           {mainTab === 'transactions' && (
             <motion.div
               key="view-transactions"
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.2 }}
+              initial={{ opacity: 0, y: 12, scale: 0.995 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -8, scale: 0.995 }}
+              transition={{ type: 'spring', stiffness: 380, damping: 32, opacity: { duration: 0.18 } }}
               className="space-y-6"
             >
               {/* Month Header + Monthly Income / Expense / Net Strip */}
@@ -1534,7 +1791,20 @@ export function App() {
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <motion.button
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.96 }}
+                      type="button"
+                      onClick={() => {
+                        playClick();
+                        setStatementModalOpen(true);
+                      }}
+                      className="neu-btn px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-semibold text-slate-600 flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Share2 className="w-4 h-4 text-sky-600" />
+                      <span>{t.sharePhotoStatement}</span>
+                    </motion.button>
                     <motion.button
                       whileTap={{ scale: 0.92 }}
                       type="button"
@@ -1633,13 +1903,29 @@ export function App() {
           {mainTab === 'calendar' && (
             <motion.div
               key="view-calendar"
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.2 }}
+              initial={{ opacity: 0, y: 12, scale: 0.995 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -8, scale: 0.995 }}
+              transition={{ type: 'spring', stiffness: 380, damping: 32, opacity: { duration: 0.18 } }}
               className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
             >
               <div className="lg:col-span-7 space-y-6">
+                <div className="flex justify-end">
+                  <motion.button
+                    whileHover={{ scale: 1.02 }}
+                    whileTap={{ scale: 0.96 }}
+                    transition={{ type: 'spring', stiffness: 480, damping: 22 }}
+                    type="button"
+                    onClick={() => {
+                      playClick();
+                      setStatementModalOpen(true);
+                    }}
+                    className="neu-btn px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold text-slate-600 flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Share2 className="w-4 h-4 text-sky-600" />
+                    <span>{t.sharePhotoStatement}</span>
+                  </motion.button>
+                </div>
                 <MonthlyCalendarView
                   monthKey={activeMonth}
                   onChangeMonth={setActiveMonth}
@@ -1702,10 +1988,10 @@ export function App() {
           {mainTab === 'split' && (
             <motion.div
               key="view-split"
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.2 }}
+              initial={{ opacity: 0, y: 12, scale: 0.995 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -8, scale: 0.995 }}
+              transition={{ type: 'spring', stiffness: 380, damping: 32, opacity: { duration: 0.18 } }}
             >
               <SplitBillsView
                 bills={splitBills}
@@ -1854,6 +2140,22 @@ export function App() {
         t={t}
         onOpenPaymentSettings={() => setPaymentSettingsOpen(true)}
       />
+
+      <DateRangeStatementModal
+        isOpen={statementModalOpen}
+        onClose={() => setStatementModalOpen(false)}
+        transactions={transactions}
+        accounts={accounts}
+        categories={categories}
+        currency={currency}
+        balance={summary.netWorth}
+        defaultMonth={activeMonth}
+        lang={lang}
+        t={t}
+      />
+
+      <InstallAppBanner promptEvent={deferredPrompt} onInstall={handleInstallPWA} t={t} />
+      <CelebrationBurst trigger={celebration.trigger} tone={celebration.tone} />
     </div>
   );
 }

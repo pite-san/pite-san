@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { animate } from 'framer-motion';
+import { animate, motion, useAnimation } from 'framer-motion';
 import { CurrencyCode } from '../../types/finance';
 import { formatCurrency } from '../../utils/currency';
 
@@ -18,6 +18,7 @@ export function AnimatedNumber({
 }: AnimatedNumberProps) {
   const [displayValue, setDisplayValue] = useState(value);
   const prevValueRef = useRef(value);
+  const pulseControls = useAnimation();
 
   useEffect(() => {
     const from = prevValueRef.current;
@@ -31,9 +32,9 @@ export function AnimatedNumber({
 
     const controls = animate(from, to, {
       type: 'spring',
-      stiffness: 140,
-      damping: 22,
-      mass: 0.7,
+      stiffness: 180,
+      damping: 20,
+      mass: 0.65,
       onUpdate: (latest) => {
         setDisplayValue(latest);
       },
@@ -44,12 +45,23 @@ export function AnimatedNumber({
     });
 
     prevValueRef.current = to;
+
+    // Subtle celebratory pulse whenever the balance changes.
+    void pulseControls.start({
+      scale: [1, 1.035, 1],
+      transition: { duration: 0.45, ease: 'easeOut' },
+    });
+
     return () => controls.stop();
-  }, [value]);
+  }, [value, pulseControls]);
 
   return (
-    <span className={`tabular-nums ${className}`}>
+    <motion.span
+      animate={pulseControls}
+      style={{ display: 'inline-block', transformOrigin: 'left center' }}
+      className={`tabular-nums ${className}`}
+    >
       {formatCurrency(displayValue, currency, { showPlus })}
-    </span>
+    </motion.span>
   );
 }

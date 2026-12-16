@@ -1,7 +1,10 @@
 import {
   collection,
   doc,
+  getDocs,
+  getDocsFromServer,
   onSnapshot,
+  QuerySnapshot,
   writeBatch,
 } from 'firebase/firestore';
 import {
@@ -24,6 +27,7 @@ export interface CloudPreferences {
   dailyReminderEnabled: boolean;
   dailyReminderTime: string;
   paymentDetails: PaymentTransferDetails;
+  theme?: 'light' | 'dark';
 }
 
 export interface WorkspaceSnapshotData {
@@ -34,6 +38,19 @@ export interface WorkspaceSnapshotData {
   preferences?: CloudPreferences;
   fromCache: boolean;
   hasPendingWrites: boolean;
+}
+
+export type WorkspacePayload = Partial<{
+  accounts: Account[];
+  transactions: Transaction[];
+  categories: TransactionCategory[];
+  splitBills: SplitBill[];
+  preferences: CloudPreferences;
+}>;
+
+export interface CloudWorkspaceFetchResult {
+  exists: boolean;
+  data: WorkspaceSnapshotData;
 }
 
 /** Recursively strips undefined values so Firestore writes never fail */
@@ -55,13 +72,7 @@ function stripUndefined<T>(value: T): T {
 
 export async function pushWorkspaceToCloud(
   uid: string,
-  payload: Partial<{
-    accounts: Account[];
-    transactions: Transaction[];
-    categories: TransactionCategory[];
-    splitBills: SplitBill[];
-    preferences: CloudPreferences;
-  }>
+  payload: WorkspacePayload
 ): Promise<void> {
   if (!db) return;
 
@@ -123,6 +134,82 @@ export async function pushWorkspaceToCloud(
   await batch.commit();
 }
 
+function parseWorkspaceSnapshot(
+  snapshot: QuerySnapshot,
+  skipOwnEcho: boolean
+): WorkspaceSnapshotData {
+  const result: WorkspaceSnapshotData = {
+    fromCache: snapshot.metadata.fromCache,
+    hasPendingWrites: snapshot.metadata.hasPendingWrites,
+  };
+
+  snapshot.forEach((docSnap) => {
+    const data = docSnap.data();
+    if (!data) return;
+    if (skipOwnEcho && data.clientId === SESSION_CLIENT_ID) return;
+
+    if (docSnap.id === 'accounts' && Array.isArray(data.items)) {
+      result.accounts = data.items as Account[];
+    } else if (docSnap.id === 'transactions' && Array.isArray(data.items)) {
+      result.transactions = data.items as Transaction[];
+    } else if (docSnap.id === 'categories' && Array.isArray(data.items)) {
+      result.categories = data.items as TransactionCategory[];
+    } else if (docSnap.id === 'splitBills' && Array.isArray(data.items)) {
+      result.splitBills = data.items as SplitBill[];
+    } else if (docSnap.id === 'preferences') {
+      result.preferences = {
+        lang: data.lang,
+        currency: data.currency,
+        soundEnabled: data.soundEnabled,
+        dailyReminderEnabled: data.dailyReminderEnabled,
+        dailyReminderTime: data.dailyReminderTime,
+        paymentDetails: data.paymentDetails,
+        ...(data.theme === 'dark' || data.theme === 'light' ? { theme: data.theme } : {}),
+      };
+    }
+  });
+
+  return result;
+}
+
+function hasWorkspaceContent(data: WorkspaceSnapshotData): boolean {
+  return (
+    data.accounts !== undefined ||
+    data.transactions !== undefined ||
+    data.categories !== undefined ||
+    data.splitBills !== undefined ||
+    data.preferences !== undefined
+  );
+}
+
+/**
+ * Fetches the user's workspace from Cloud Firestore BEFORE any local data is
+ * considered for upload. Uses the server as the authoritative source and only
+ * falls back to the local cache when the server cannot be reached (offline).
+ */
+export async function fetchWorkspaceFromCloud(
+  uid: string
+): Promise<CloudWorkspaceFetchResult> {
+  const empty: WorkspaceSnapshotData = { fromCache: false, hasPendingWrites: false };
+  if (!db) return { exists: false, data: empty };
+
+  const colRef = collection(db, 'users', uid, 'appData');
+  let snapshot: QuerySnapshot;
+  try {
+    snapshot = await getDocsFromServer(colRef);
+  } catch {
+    try {
+      snapshot = await getDocs(colRef);
+    } catch {
+      return { exists: false, data: empty };
+    }
+  }
+
+  const data = parseWorkspaceSnapshot(snapshot, false);
+  const exists = hasWorkspaceContent(data);
+  return { exists, data };
+}
+
 export function subscribeWorkspaceCloud(
   uid: string,
   onData: (data: WorkspaceSnapshotData, isEmpty: boolean) => void,
@@ -146,39 +233,8 @@ export function subscribeWorkspaceCloud(
         return;
       }
 
-      const result: WorkspaceSnapshotData = {
-        fromCache: snapshot.metadata.fromCache,
-        hasPendingWrites: snapshot.metadata.hasPendingWrites,
-      };
-
-      snapshot.forEach((docSnap) => {
-        const data = docSnap.data();
-        if (!data) return;
-        // Skip echoing back our own just-written snapshot unless coming from cache bootstrap
-        const isOwnEcho = data.clientId === SESSION_CLIENT_ID;
-        if (isOwnEcho && !snapshot.metadata.fromCache) return;
-
-        if (docSnap.id === 'accounts' && Array.isArray(data.items)) {
-          result.accounts = data.items as Account[];
-        } else if (docSnap.id === 'transactions' && Array.isArray(data.items)) {
-          result.transactions = data.items as Transaction[];
-        } else if (docSnap.id === 'categories' && Array.isArray(data.items)) {
-          result.categories = data.items as TransactionCategory[];
-        } else if (docSnap.id === 'splitBills' && Array.isArray(data.items)) {
-          result.splitBills = data.items as SplitBill[];
-        } else if (docSnap.id === 'preferences') {
-          result.preferences = {
-            lang: data.lang,
-            currency: data.currency,
-            soundEnabled: data.soundEnabled,
-            dailyReminderEnabled: data.dailyReminderEnabled,
-            dailyReminderTime: data.dailyReminderTime,
-            paymentDetails: data.paymentDetails,
-          };
-        }
-      });
-
-      onData(result, false);
+      const result = parseWorkspaceSnapshot(snapshot, true);
+      onData(result, !hasWorkspaceContent(result));
     },
     (err) => {
       onError(err);

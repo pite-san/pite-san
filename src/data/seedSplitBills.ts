@@ -3,7 +3,7 @@ import { PaymentTransferDetails, SplitBill } from '../types/finance';
 export const DEFAULT_PAYMENT_DETAILS: PaymentTransferDetails = {
   bankName: 'BCA / KBZ Bank',
   accountNumber: '8820 4519 30',
-  accountName: 'Suu Buu Account',
+  accountName: 'Pite San Account',
   ewalletNote: 'GoPay / QRIS: 0812-3456-7890',
 };
 

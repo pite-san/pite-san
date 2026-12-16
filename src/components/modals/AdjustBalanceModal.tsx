@@ -4,6 +4,7 @@ import { Check, Minus, Plus, SlidersHorizontal } from 'lucide-react';
 import { Account, CurrencyCode } from '../../types/finance';
 import { Translations } from '../../i18n/translations';
 import { CURRENCIES, formatCurrency } from '../../utils/currency';
+import { parseAmountInput } from '../../utils/parseAmount';
 import { getAccountBalanceInCurrency, getAccountDisplayName } from '../../utils/accountHelpers';
 import { GlassModal } from '../ui/GlassModal';
 
@@ -43,7 +44,7 @@ export function AdjustBalanceModal({
 
   const currencyMeta = CURRENCIES[currency];
   const currentBalance = getAccountBalanceInCurrency(account, currency);
-  const parsed = parseFloat(amountInput);
+  const parsed = parseAmountInput(amountInput);
   const delta = Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
 
   const previewBalance =
@@ -117,7 +118,8 @@ export function AdjustBalanceModal({
             <input
               type="number"
               autoFocus
-              step={currencyMeta.decimals === 0 ? '1' : '0.01'}
+              inputMode="decimal"
+              step="any"
               min="0"
               value={amountInput}
               onChange={(e) => setAmountInput(e.target.value)}

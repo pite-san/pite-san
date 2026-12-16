@@ -17,6 +17,7 @@ import {
 } from '../../types/finance';
 import { Translations } from '../../i18n/translations';
 import { CURRENCIES, convertCurrency, formatCurrency } from '../../utils/currency';
+import { parseAmountInput } from '../../utils/parseAmount';
 import {
   formatShortDate,
   getAccountBalanceInCurrency,
@@ -96,7 +97,7 @@ export function PartnerLedgerModal({
     currentBalance > 0.01 ? 'owes_you' : currentBalance < -0.01 ? 'you_owe' : 'settled';
 
   const selectedMeta = ENTRY_TYPES.find((item) => item.type === entryType) || ENTRY_TYPES[0];
-  const parsedAmount = parseFloat(amountInput);
+  const parsedAmount = parseAmountInput(amountInput);
   const validAmount = Number.isFinite(parsedAmount) && parsedAmount > 0 ? parsedAmount : 0;
   const computedNetDelta = selectedMeta.isSplit
     ? (validAmount / 2) * selectedMeta.sign
@@ -270,7 +271,8 @@ export function PartnerLedgerModal({
                         type="number"
                         required
                         min="0.01"
-                        step={currencyMeta.decimals === 0 ? '1' : '0.01'}
+                        inputMode="decimal"
+                        step="any"
                         value={amountInput}
                         onChange={(e) => setAmountInput(e.target.value)}
                         placeholder="0"

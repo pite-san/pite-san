@@ -19,6 +19,7 @@ import {
 } from '../../types/finance';
 import { Translations } from '../../i18n/translations';
 import { CURRENCIES, convertCurrency, formatCurrency } from '../../utils/currency';
+import { parseAmountInput } from '../../utils/parseAmount';
 import { getAccountDisplayName } from '../../utils/accountHelpers';
 import { computeParticipantShares } from '../../utils/splitBillUtils';
 import { GlassModal } from '../ui/GlassModal';
@@ -155,7 +156,7 @@ export function SplitBillFormModal({
   const parsedItems: SplitBillItem[] = useMemo(
     () =>
       items.map((it) => {
-        const val = parseFloat(it.priceInput);
+        const val = parseAmountInput(it.priceInput);
         return {
           id: it.id,
           name: it.name.trim() || t.itemNamePlaceholder,
@@ -588,8 +589,9 @@ export function SplitBillFormModal({
                     <input
                       type="number"
                       required
-                      min="0.01"
-                      step={currencyMeta.decimals === 0 ? '1' : '0.01'}
+                      inputMode="decimal"
+                      min="0"
+                      step="any"
                       value={item.priceInput}
                       onChange={(e) =>
                         setItems((prev) =>
