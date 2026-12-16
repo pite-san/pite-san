@@ -1,0 +1,68 @@
+import { TransactionCategory } from '../types/finance';
+
+export const SEED_CATEGORIES: TransactionCategory[] = [
+  {
+    id: 'cat-food',
+    name: 'Food & Dining',
+    defaultKey: 'food',
+    kind: 'expense',
+    icon: 'utensils',
+    accent: 'amber',
+  },
+  {
+    id: 'cat-transport',
+    name: 'Transport',
+    defaultKey: 'transport',
+    kind: 'expense',
+    icon: 'car',
+    accent: 'sky',
+  },
+  {
+    id: 'cat-rent',
+    name: 'Rent & Utilities',
+    defaultKey: 'rent',
+    kind: 'expense',
+    icon: 'home',
+    accent: 'indigo',
+  },
+  {
+    id: 'cat-salary',
+    name: 'Teaching / Salary',
+    defaultKey: 'salary',
+    kind: 'income',
+    icon: 'graduation-cap',
+    accent: 'emerald',
+  },
+  {
+    id: 'cat-shopping',
+    name: 'Shopping',
+    defaultKey: 'shopping',
+    kind: 'expense',
+    icon: 'shopping-bag',
+    accent: 'violet',
+  },
+  {
+    id: 'cat-gifts',
+    name: 'Gifts / Partner',
+    defaultKey: 'gifts',
+    kind: 'both',
+    icon: 'gift',
+    accent: 'rose',
+  },
+  {
+    id: 'cat-coffee',
+    name: 'Coffee & Treats',
+    defaultKey: 'coffee',
+    kind: 'expense',
+    icon: 'coffee',
+    accent: 'teal',
+  },
+  {
+    id: 'cat-freelance',
+    name: 'Freelance / Bonus',
+    defaultKey: 'freelance',
+    kind: 'income',
+    icon: 'briefcase',
+    accent: 'slate',
+  },
+];

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f1f5f9"/>
+      <stop offset="100%" stop-color="#dce4ef"/>
+    </linearGradient>
+    <linearGradient id="jar" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4f6d8c"/>
+      <stop offset="100%" stop-color="#334b66"/>
+    </linearGradient>
+    <linearGradient id="coin" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fbbf24"/>
+      <stop offset="100%" stop-color="#d97706"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#bg)"/>
+  <rect x="28" y="28" width="456" height="456" rx="96" fill="none" stroke="#ffffff" stroke-opacity="0.75" stroke-width="6"/>
+  <!-- Coin dropping into Suu Buu jar -->
+  <circle cx="256" cy="126" r="38" fill="url(#coin)"/>
+  <circle cx="256" cy="126" r="26" fill="none" stroke="#fef3c7" stroke-opacity="0.7" stroke-width="4"/>
+  <!-- Suu Buu vessel -->
+  <path d="M172 198 C172 178 190 166 212 166 L300 166 C322 166 340 178 340 198 L358 242 C376 286 362 380 314 398 L198 398 C150 380 136 286 154 242 Z" fill="url(#jar)"/>
+  <!-- Glass highlight -->
+  <path d="M196 206 C186 248 182 320 206 370" fill="none" stroke="#ffffff" stroke-opacity="0.28" stroke-width="14" stroke-linecap="round"/>
+  <!-- Coin slot -->
+  <rect x="220" y="182" width="72" height="12" rx="6" fill="#0f172a" fill-opacity="0.45"/>
+  <!-- Minimalist Myanmar-inspired emblem dot / balance wave -->
+  <circle cx="256" cy="292" r="34" fill="#ffffff" fill-opacity="0.16"/>
+  <circle cx="256" cy="292" r="14" fill="#a7f3d0"/>
+</svg>

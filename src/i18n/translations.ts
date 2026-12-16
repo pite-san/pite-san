@@ -1,0 +1,797 @@
+import {
+  AccountCategory,
+  CategoryKind,
+  CurrencyCode,
+  DefaultCategoryKey,
+  Language,
+  PartnerEntryType,
+  TransactionType,
+} from '../types/finance';
+
+export interface Translations {
+  appName: string;
+  appSubtitle: string;
+  installApp: string;
+  installedBadge: string;
+  resetDemo: string;
+  netWorth: string;
+  liquidTotal: string;
+  owedToYou: string;
+  youOwe: string;
+  accountsTitle: string;
+  accountsSubtitle: string;
+  addAccount: string;
+  addPartner: string;
+  filterAll: string;
+  filterPersonal: string;
+  filterPartner: string;
+  searchPlaceholder: string;
+  emptyTitle: string;
+  emptySubtitle: string;
+  editAccount: string;
+  deleteAccount: string;
+  deleteConfirm: string;
+  cancel: string;
+  save: string;
+  create: string;
+  accountTypeLabel: string;
+  standardAccountLabel: string;
+  standardAccountDesc: string;
+  partnerAccountLabel: string;
+  partnerAccountDesc: string;
+  accountNameLabel: string;
+  accountNamePlaceholder: string;
+  partnerNamePlaceholder: string;
+  categoryLabel: string;
+  iconLabel: string;
+  accentLabel: string;
+  balanceLabel: string;
+  partnerInitialLabel: string;
+  partnerInitialHint: string;
+  partnerDirectionLent: string;
+  partnerDirectionOwed: string;
+  partnerDirectionEven: string;
+  noteLabel: string;
+  notePlaceholder: string;
+  partnerRelationLabel: string;
+  partnerRelationPlaceholder: string;
+  owesYouBadge: string;
+  youOweBadge: string;
+  settledBadge: string;
+  sharedPoolHint: string;
+  quickAdjust: string;
+  recordActivity: string;
+  viewLedger: string;
+  settleUp: string;
+  settleConfirmText: string;
+  partnerLedgerTitle: string;
+  noLedgerEntries: string;
+  entryTypeLabel: string;
+  amountLabel: string;
+  fullBillAmountLabel: string;
+  splitNoteHint: string;
+  entryDateLabel: string;
+  linkAccountLabel: string;
+  noLinkedAccount: string;
+  adjustBalanceTitle: string;
+  deposit: string;
+  withdraw: string;
+  setExact: string;
+  currencyRatesNote: string;
+  defaultNames: {
+    cash: string;
+    bank: string;
+  };
+  categories: Record<AccountCategory, string>;
+  currencies: Record<CurrencyCode, string>;
+  entryTypes: Record<PartnerEntryType, string>;
+  entryTypeShort: Record<PartnerEntryType, string>;
+
+  // Phase 2: Navigation, Transactions, Categories, Calendar, Analytics
+  navAccounts: string;
+  navTransactions: string;
+  navCalendar: string;
+  logTransaction: string;
+  manageCategories: string;
+  transactionsTitle: string;
+  transactionsSubtitle: string;
+  calendarTitle: string;
+  calendarSubtitle: string;
+  monthlyIncome: string;
+  monthlyExpense: string;
+  monthlyNet: string;
+  dailyNetLabel: string;
+  dayFeedTitle: string;
+  noTransactionsMonth: string;
+  noTransactionsDay: string;
+  addOnSelectedDay: string;
+  clearDayFilter: string;
+  showingDayPrefix: string;
+  allMonthTransactions: string;
+  newTransactionTitle: string;
+  editTransactionTitle: string;
+  txTypeLabel: string;
+  txTypes: Record<TransactionType, string>;
+  fromAccountLabel: string;
+  toAccountLabel: string;
+  accountSelectLabel: string;
+  txNotePlaceholder: string;
+  partnerTransferHint: string;
+  sameAccountError: string;
+  categoryBreakdownTitle: string;
+  categoryBreakdownSubtitle: string;
+  totalSpentLabel: string;
+  noExpenseBreakdown: string;
+  otherCategories: string;
+  categoriesManagerTitle: string;
+  addCategoryTitle: string;
+  editCategoryTitle: string;
+  categoryNamePlaceholder: string;
+  categoryKindLabel: string;
+  categoryKinds: Record<CategoryKind, string>;
+  transferLabel: string;
+  weekdaysShort: string[];
+  todayLabel: string;
+  recentActivityTitle: string;
+  viewAllTransactions: string;
+  defaultCategories: Record<DefaultCategoryKey, string>;
+
+  // Phase 3: Split Bill & WhatsApp Voucher
+  navSplitBills: string;
+  paymentSettings: string;
+  paymentSettingsTitle: string;
+  paymentSettingsSubtitle: string;
+  bankNameLabel: string;
+  bankNamePlaceholder: string;
+  accountNumberLabel: string;
+  accountNumberPlaceholder: string;
+  accountHolderLabel: string;
+  accountHolderPlaceholder: string;
+  ewalletNoteLabel: string;
+  ewalletNotePlaceholder: string;
+  partnerPhoneLabel: string;
+  partnerPhonePlaceholder: string;
+  splitBillsTitle: string;
+  splitBillsSubtitle: string;
+  newSplitBill: string;
+  editSplitBill: string;
+  billTitleLabel: string;
+  billTitlePlaceholder: string;
+  paidByLabel: string;
+  splitModeLabel: string;
+  splitEqual: string;
+  splitByItem: string;
+  itemsLabel: string;
+  addItem: string;
+  itemNamePlaceholder: string;
+  itemPricePlaceholder: string;
+  assignToLabel: string;
+  unassignedWarning: string;
+  participantsLabel: string;
+  includeMeLabel: string;
+  meLabel: string;
+  addFromPartners: string;
+  addPersonPlaceholder: string;
+  addPhonePlaceholder: string;
+  addPersonBtn: string;
+  recordBillExpenseLabel: string;
+  recordBillExpenseHint: string;
+  billTotalLabel: string;
+  unpaidTotalLabel: string;
+  collectedTotalLabel: string;
+  unpaidBadge: string;
+  paidBadge: string;
+  markAsPaid: string;
+  receivedIntoLabel: string;
+  confirmPaymentBtn: string;
+  paidIntoPrefix: string;
+  whatsappVoucherTitle: string;
+  voucherPreviewLabel: string;
+  voucherLanguageLabel: string;
+  copyVoucher: string;
+  copiedVoucher: string;
+  sendViaWhatsapp: string;
+  openVoucher: string;
+  emptySplitBillsTitle: string;
+  emptySplitBillsSubtitle: string;
+  editPaymentDetailsLink: string;
+  voucherPaymentHeader: string;
+  voucherItemsHeader: string;
+  voucherSharesHeader: string;
+  voucherPaidByPrefix: string;
+  voucherFooterNote: string;
+
+  // Phase 4: Firebase Sync, Sound Effects, Notifications & Reminders
+  soundOn: string;
+  soundMuted: string;
+  cloudSynced: string;
+  cloudSyncing: string;
+  cloudOffline: string;
+  cloudLocalOnly: string;
+  cloudAuthTitle: string;
+  cloudAuthSubtitle: string;
+  cloudNotConfiguredTitle: string;
+  cloudNotConfiguredDesc: string;
+  continueWithGoogle: string;
+  emailLabel: string;
+  passwordLabel: string;
+  signInBtn: string;
+  createAccountBtn: string;
+  switchToSignUp: string;
+  switchToSignIn: string;
+  signOutBtn: string;
+  signedInAs: string;
+  syncOfflineCacheNote: string;
+  notificationsTitle: string;
+  notificationsSubtitle: string;
+  browserNotificationsLabel: string;
+  browserNotifGranted: string;
+  browserNotifDefault: string;
+  browserNotifDenied: string;
+  browserNotifUnsupported: string;
+  enableBrowserNotifBtn: string;
+  testNotificationBtn: string;
+  dailyReminderToggle: string;
+  dailyReminderTimeLabel: string;
+  unpaidSplitRemindersTitle: string;
+  noUnpaidSplitReminders: string;
+  dailyLogReminderTitle: string;
+  dailyLogDone: string;
+  dailyLogPending: string;
+  logTodayExpenseBtn: string;
+  viewBillBtn: string;
+  peopleOwePrefix: string;
+}
+
+export const TRANSLATIONS: Record<Language, Translations> = {
+  en: {
+    appName: 'Suu Buu',
+    appSubtitle: 'Minimalist Wealth & Partner Ledger',
+    installApp: 'Install App',
+    installedBadge: 'PWA Ready',
+    resetDemo: 'Reset Demo',
+    netWorth: 'Total Net Worth',
+    liquidTotal: 'Liquid Accounts',
+    owedToYou: 'Owed to You',
+    youOwe: 'You Owe',
+    accountsTitle: 'Accounts & Partners',
+    accountsSubtitle: 'Manage your wallets, banks, and shared balances with people.',
+    addAccount: 'Add Account',
+    addPartner: 'Add Partner',
+    filterAll: 'All',
+    filterPersonal: 'Personal',
+    filterPartner: 'Partners',
+    searchPlaceholder: 'Search accounts or partners...',
+    emptyTitle: 'No matching accounts',
+    emptySubtitle: 'Try clearing your filter or add a new account or partner.',
+    editAccount: 'Edit Account',
+    deleteAccount: 'Delete',
+    deleteConfirm: 'Remove this account?',
+    cancel: 'Cancel',
+    save: 'Save Changes',
+    create: 'Create Account',
+    accountTypeLabel: 'Account Type',
+    standardAccountLabel: 'Personal Account',
+    standardAccountDesc: 'Cash, bank, or digital wallet',
+    partnerAccountLabel: 'Partner / Person',
+    partnerAccountDesc: 'Track lent, owed, or shared money',
+    accountNameLabel: 'Name',
+    accountNamePlaceholder: 'e.g. Savings Jar, BCA, GrabPay',
+    partnerNamePlaceholder: 'e.g. Grace, Ko Min, Alex',
+    categoryLabel: 'Category',
+    iconLabel: 'Icon',
+    accentLabel: 'Accent Tone',
+    balanceLabel: 'Current Balance',
+    partnerInitialLabel: 'Starting Shared Balance',
+    partnerInitialHint: 'Positive = they owe you · Negative = you owe them',
+    partnerDirectionLent: 'They owe you',
+    partnerDirectionOwed: 'You owe them',
+    partnerDirectionEven: 'Settled up',
+    noteLabel: 'Note (Optional)',
+    notePlaceholder: 'e.g. Daily spending or shared household',
+    partnerRelationLabel: 'Relationship / Tag',
+    partnerRelationPlaceholder: 'e.g. Partner, Roommate, Co-founder',
+    owesYouBadge: 'Owes you',
+    youOweBadge: 'You owe',
+    settledBadge: 'Settled',
+    sharedPoolHint: 'Tap to view shared history & record entries',
+    quickAdjust: 'Adjust',
+    recordActivity: 'Record Entry',
+    viewLedger: 'Shared Ledger',
+    settleUp: 'Settle Up',
+    settleConfirmText: 'Mark balance as settled',
+    partnerLedgerTitle: 'Shared Ledger',
+    noLedgerEntries: 'No shared transactions recorded yet.',
+    entryTypeLabel: 'Entry Type',
+    amountLabel: 'Amount',
+    fullBillAmountLabel: 'Total Shared Bill (50/50 Split)',
+    splitNoteHint: 'Half of the bill will be logged on your shared balance.',
+    entryDateLabel: 'Date',
+    linkAccountLabel: 'Also update account balance',
+    noLinkedAccount: 'Track on partner ledger only',
+    adjustBalanceTitle: 'Adjust Balance',
+    deposit: 'Add Funds',
+    withdraw: 'Spend / Out',
+    setExact: 'Set Balance',
+    currencyRatesNote: 'Displayed using reference rates',
+    defaultNames: {
+      cash: 'Cash',
+      bank: 'Bank',
+    },
+    categories: {
+      cash: 'Cash',
+      bank: 'Bank',
+      ewallet: 'E-Wallet',
+      savings: 'Savings',
+      partner: 'Partner / Person',
+    },
+    currencies: {
+      IDR: 'Indonesian Rupiah',
+      MMK: 'Myanmar Kyat',
+      USD: 'US Dollar',
+      EUR: 'Euro',
+      THB: 'Thai Baht',
+    },
+    entryTypes: {
+      lent: 'You lent money',
+      borrowed: 'You borrowed / owe',
+      shared_you_paid: 'Shared bill (You paid)',
+      shared_they_paid: 'Shared bill (They paid)',
+      repayment_received: 'They paid you back',
+      repayment_sent: 'You paid them back',
+      adjustment: 'Manual adjustment',
+    },
+    entryTypeShort: {
+      lent: 'Lent',
+      borrowed: 'Borrowed',
+      shared_you_paid: 'Split · You paid',
+      shared_they_paid: 'Split · They paid',
+      repayment_received: 'Repaid you',
+      repayment_sent: 'You repaid',
+      adjustment: 'Adjusted',
+    },
+
+    navAccounts: 'Accounts',
+    navTransactions: 'Transactions',
+    navCalendar: 'Calendar',
+    logTransaction: 'Log Entry',
+    manageCategories: 'Categories',
+    transactionsTitle: 'Day-by-Day Feed',
+    transactionsSubtitle: 'Every income, expense, and transfer synced with your accounts.',
+    calendarTitle: 'Monthly Calendar',
+    calendarSubtitle: 'Tap any date to inspect that day’s spending and activity.',
+    monthlyIncome: 'Monthly Income',
+    monthlyExpense: 'Monthly Expenses',
+    monthlyNet: 'Monthly Net',
+    dailyNetLabel: 'Day net',
+    dayFeedTitle: 'Daily Entries',
+    noTransactionsMonth: 'No transactions logged for this month yet.',
+    noTransactionsDay: 'No activity recorded on this day.',
+    addOnSelectedDay: 'Log on this day',
+    clearDayFilter: 'Show all month',
+    showingDayPrefix: 'Filtered by',
+    allMonthTransactions: 'Full Month',
+    newTransactionTitle: 'New Transaction',
+    editTransactionTitle: 'Edit Transaction',
+    txTypeLabel: 'Transaction Type',
+    txTypes: {
+      expense: 'Expense',
+      income: 'Income',
+      transfer: 'Transfer',
+    },
+    fromAccountLabel: 'From Account',
+    toAccountLabel: 'To Account',
+    accountSelectLabel: 'Account',
+    txNotePlaceholder: 'e.g. Lunch, monthly rent, sent to Grace...',
+    partnerTransferHint: 'Transfers with a Partner account automatically update their shared ledger.',
+    sameAccountError: 'Please choose two different accounts for a transfer.',
+    categoryBreakdownTitle: 'Category Breakdown',
+    categoryBreakdownSubtitle: 'Spending distribution for selected month',
+    totalSpentLabel: 'Total Spent',
+    noExpenseBreakdown: 'No expenses recorded for this month.',
+    otherCategories: 'Other',
+    categoriesManagerTitle: 'Customize Categories',
+    addCategoryTitle: 'New Category',
+    editCategoryTitle: 'Edit Category',
+    categoryNamePlaceholder: 'e.g. Health, Travel, Subscriptions',
+    categoryKindLabel: 'Used For',
+    categoryKinds: {
+      expense: 'Expense',
+      income: 'Income',
+      both: 'Both',
+    },
+    transferLabel: 'Transfer',
+    weekdaysShort: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+    todayLabel: 'Today',
+    recentActivityTitle: 'Recent Transactions',
+    viewAllTransactions: 'View all',
+    defaultCategories: {
+      food: 'Food & Dining',
+      transport: 'Transport',
+      rent: 'Rent & Utilities',
+      salary: 'Teaching / Salary',
+      shopping: 'Shopping',
+      gifts: 'Gifts / Partner',
+      coffee: 'Coffee & Treats',
+      freelance: 'Freelance / Bonus',
+    },
+    navSplitBills: 'Split Bills',
+    paymentSettings: 'Transfer Details',
+    paymentSettingsTitle: 'Saved Payment Transfer Details',
+    paymentSettingsSubtitle: 'Included automatically at the bottom of every WhatsApp voucher.',
+    bankNameLabel: 'Bank Name',
+    bankNamePlaceholder: 'e.g. BCA, KBZ Bank, SCB',
+    accountNumberLabel: 'Account Number',
+    accountNumberPlaceholder: 'e.g. 8820 4519 30',
+    accountHolderLabel: 'Account Name',
+    accountHolderPlaceholder: 'e.g. Suu Buu User',
+    ewalletNoteLabel: 'GoPay / QR / E-Wallet Note',
+    ewalletNotePlaceholder: 'e.g. GoPay: 0812-3456-7890 or QRIS note',
+    partnerPhoneLabel: 'WhatsApp Phone (Optional)',
+    partnerPhonePlaceholder: 'e.g. +6281234567890',
+    splitBillsTitle: 'Split Bills & Vouchers',
+    splitBillsSubtitle: 'Itemize shared receipts, generate WhatsApp vouchers, and record repayments.',
+    newSplitBill: 'New Split Bill',
+    editSplitBill: 'Edit Split Bill',
+    billTitleLabel: 'Bill Title',
+    billTitlePlaceholder: 'e.g. Hotpot Dinner, Weekend Villa',
+    paidByLabel: 'Paid By Account',
+    splitModeLabel: 'Split Method',
+    splitEqual: 'Split Equally',
+    splitByItem: 'By Item',
+    itemsLabel: 'Itemized Costs',
+    addItem: 'Add Item',
+    itemNamePlaceholder: 'Item name (e.g. Pad Thai)',
+    itemPricePlaceholder: 'Price',
+    assignToLabel: 'Split between:',
+    unassignedWarning: 'Unassigned items will split equally across all people.',
+    participantsLabel: 'People on This Bill',
+    includeMeLabel: 'Include Me (My Share)',
+    meLabel: 'You',
+    addFromPartners: 'Quick-add Partner:',
+    addPersonPlaceholder: 'Name (e.g. Kevin)',
+    addPhonePlaceholder: 'Phone (optional)',
+    addPersonBtn: 'Add',
+    recordBillExpenseLabel: 'Record bill expense on paying account',
+    recordBillExpenseHint: 'Deducts total from paying account and syncs linked Partner shares.',
+    billTotalLabel: 'Total Bill',
+    unpaidTotalLabel: 'Unpaid',
+    collectedTotalLabel: 'Collected',
+    unpaidBadge: 'Unpaid',
+    paidBadge: 'Paid',
+    markAsPaid: 'Mark Paid',
+    receivedIntoLabel: 'Received Into Account',
+    confirmPaymentBtn: 'Confirm Paid',
+    paidIntoPrefix: 'Received into',
+    whatsappVoucherTitle: 'WhatsApp Voucher',
+    voucherPreviewLabel: 'Receipt Preview',
+    voucherLanguageLabel: 'Voucher Language',
+    copyVoucher: 'Copy Voucher',
+    copiedVoucher: 'Copied!',
+    sendViaWhatsapp: 'Send via WhatsApp',
+    openVoucher: 'Voucher',
+    emptySplitBillsTitle: 'No split bills yet',
+    emptySplitBillsSubtitle: 'Create an itemized bill to split costs and send a WhatsApp voucher.',
+    editPaymentDetailsLink: 'Edit transfer details',
+    voucherPaymentHeader: 'Payment Details',
+    voucherItemsHeader: 'Items',
+    voucherSharesHeader: 'Split Summary',
+    voucherPaidByPrefix: 'Paid via',
+    voucherFooterNote: 'Generated by Suu Buu',
+
+    soundOn: 'Sound On',
+    soundMuted: 'Muted',
+    cloudSynced: 'Cloud Synced',
+    cloudSyncing: 'Syncing...',
+    cloudOffline: 'Offline Cache',
+    cloudLocalOnly: 'Cloud Sync',
+    cloudAuthTitle: 'Cloud Sync & Account',
+    cloudAuthSubtitle: 'Sync accounts, transactions, split bills & preferences across laptop and phone.',
+    cloudNotConfiguredTitle: 'Firebase Config Needed',
+    cloudNotConfiguredDesc: 'Add your VITE_FIREBASE_* keys to .env.local to enable real-time cloud sync and authentication. Local offline storage remains active.',
+    continueWithGoogle: 'Continue with Google',
+    emailLabel: 'Email',
+    passwordLabel: 'Password',
+    signInBtn: 'Sign In',
+    createAccountBtn: 'Create Account',
+    switchToSignUp: 'Need an account? Sign up',
+    switchToSignIn: 'Already have an account? Sign in',
+    signOutBtn: 'Sign Out',
+    signedInAs: 'Signed in as',
+    syncOfflineCacheNote: 'Firestore offline persistence cache is active for instant access.',
+    notificationsTitle: 'Notifications & Reminders',
+    notificationsSubtitle: 'Stay on top of unpaid split bills and daily expense tracking.',
+    browserNotificationsLabel: 'Browser Push Notifications',
+    browserNotifGranted: 'Enabled',
+    browserNotifDefault: 'Not enabled',
+    browserNotifDenied: 'Blocked in browser',
+    browserNotifUnsupported: 'Unsupported in this browser',
+    enableBrowserNotifBtn: 'Enable Permission',
+    testNotificationBtn: 'Send Reminder Now',
+    dailyReminderToggle: 'Daily Expense Logging Reminder',
+    dailyReminderTimeLabel: 'Reminder Time',
+    unpaidSplitRemindersTitle: 'Unpaid Split Bills',
+    noUnpaidSplitReminders: 'All split bills are settled up!',
+    dailyLogReminderTitle: 'Daily Expense Check-in',
+    dailyLogDone: 'You have logged activity today. Great job!',
+    dailyLogPending: 'No expenses or entries logged today yet.',
+    logTodayExpenseBtn: 'Log Today’s Entry',
+    viewBillBtn: 'Open Bill',
+    peopleOwePrefix: 'unpaid',
+  },
+  my: {
+    appName: 'စုဘူး',
+    appSubtitle: 'ကိုယ်ပိုင်နှင့် မိတ်ဖက် ငွေကြေးစီမံခန့်ခွဲမှု',
+    installApp: 'အက်ပ် ထည့်သွင်းရန်',
+    installedBadge: 'PWA အဆင်သင့်',
+    resetDemo: 'မူလအတိုင်း ပြန်ထားရန်',
+    netWorth: 'စုစုပေါင်း အသားတင်တန်ဖိုး',
+    liquidTotal: 'ကိုယ်ပိုင် ငွေစာရင်းများ',
+    owedToYou: 'ပြန်ရရန်ရှိငွေ',
+    youOwe: 'ပြန်ပေးရန်ရှိငွေ',
+    accountsTitle: 'ငွေစာရင်းနှင့် မိတ်ဖက်များ',
+    accountsSubtitle: 'ငွေသား၊ ဘဏ်၊ ပိုက်ဆံအိတ်နှင့် မိတ်ဖက်မျှဝေငွေများကို စီမံပါ။',
+    addAccount: 'စာရင်းအသစ်ထည့်',
+    addPartner: 'မိတ်ဖက်ထည့်ရန်',
+    filterAll: 'အားလုံး',
+    filterPersonal: 'ကိုယ်ပိုင်',
+    filterPartner: 'မိတ်ဖက်များ',
+    searchPlaceholder: 'စာရင်း သို့မဟုတ် မိတ်ဖက် ရှာဖွေရန်...',
+    emptyTitle: 'ကိုက်ညီသော စာရင်းမရှိပါ',
+    emptySubtitle: 'စစ်ထုတ်မှုကို ရှင်းလင်းပါ သို့မဟုတ် စာရင်းအသစ်တစ်ခု ထည့်ပါ။',
+    editAccount: 'စာရင်းပြင်ဆင်ရန်',
+    deleteAccount: 'ဖျက်ရန်',
+    deleteConfirm: 'ဤစာရင်းကို ဖျက်မည်လား?',
+    cancel: 'မလုပ်တော့ပါ',
+    save: 'သိမ်းဆည်းရန်',
+    create: 'စာရင်းဖွင့်ရန်',
+    accountTypeLabel: 'စာရင်း အမျိုးအစား',
+    standardAccountLabel: 'ကိုယ်ပိုင် စာရင်း',
+    standardAccountDesc: 'ငွေသား၊ ဘဏ် သို့မဟုတ် အီလက်ထရွန်နစ် ပိုက်ဆံအိတ်',
+    partnerAccountLabel: 'မိတ်ဖက် / လူပုဂ္ဂိုလ်',
+    partnerAccountDesc: 'ချေးငွေ၊ အကြွေးနှင့် မျှဝေသုံးငွေများ မှတ်တမ်းတင်ရန်',
+    accountNameLabel: 'အမည်',
+    accountNamePlaceholder: 'ဥပမာ - စုဘူး၊ CB Bank, KBZPay',
+    partnerNamePlaceholder: 'ဥပမာ - Grace၊ ကိုမင်း၊ သူငယ်ချင်း',
+    categoryLabel: 'အမျိုးအစားခွဲ',
+    iconLabel: 'အိုင်ကွန်',
+    accentLabel: 'အရောင်',
+    balanceLabel: 'လက်ရှိ လက်ကျန်ငွေ',
+    partnerInitialLabel: 'ကနဦး မျှဝေလက်ကျန်',
+    partnerInitialHint: 'အပေါင်း (+) = သင့်အား ပေးရန်ရှိ · အနှုတ် (-) = သင် ပေးရန်ရှိ',
+    partnerDirectionLent: 'သင့်အား ပြန်ပေးရန်ရှိ',
+    partnerDirectionOwed: 'သင် ပြန်ပေးရန်ရှိ',
+    partnerDirectionEven: 'စာရင်းရှင်းပြီး',
+    noteLabel: 'မှတ်ချက် (မထည့်လည်းရ)',
+    notePlaceholder: 'ဥပမာ - နေ့စဉ်သုံးငွေ သို့မဟုတ် နှစ်ဦးစာ အသုံးစရိတ်',
+    partnerRelationLabel: 'ဆက်နွှယ်မှု / တဂ်',
+    partnerRelationPlaceholder: 'ဥပမာ - မိတ်ဖက်၊ အခန်းဖော်၊ သူငယ်ချင်း',
+    owesYouBadge: 'ပြန်ရရန်ရှိ',
+    youOweBadge: 'ပြန်ပေးရန်ရှိ',
+    settledBadge: 'စာရင်းရှင်းပြီး',
+    sharedPoolHint: 'မှတ်တမ်းကြည့်ရန်နှင့် စာရင်းသွင်းရန် နှိပ်ပါ',
+    quickAdjust: 'ပြင်ဆင်ရန်',
+    recordActivity: 'မှတ်တမ်းသွင်းရန်',
+    viewLedger: 'မျှဝေမှတ်တမ်း',
+    settleUp: 'စာရင်းရှင်းမည်',
+    settleConfirmText: 'စာရင်းရှင်းပြီးအဖြစ် မှတ်သားရန်',
+    partnerLedgerTitle: 'မိတ်ဖက် ငွေစာရင်းမှတ်တမ်း',
+    noLedgerEntries: 'မျှဝေငွေစာရင်း မှတ်တမ်း မရှိသေးပါ။',
+    entryTypeLabel: 'လုပ်ဆောင်ချက် အမျိုးအစား',
+    amountLabel: 'ပမာဏ',
+    fullBillAmountLabel: 'စုစုပေါင်း ဘေလ်ပမာဏ (၅၀/၅၀ ခွဲ)',
+    splitNoteHint: 'တစ်ဝက်ပမာဏကို မျှဝေလက်ကျန်ထဲသို့ ထည့်သွင်းပေးပါမည်။',
+    entryDateLabel: 'ရက်စွဲ',
+    linkAccountLabel: 'ကိုယ်ပိုင်စာရင်းနှင့် ချိတ်ဆက်ပြင်ဆင်ရန်',
+    noLinkedAccount: 'မိတ်ဖက်စာရင်းတွင်သာ မှတ်တမ်းတင်မည်',
+    adjustBalanceTitle: 'လက်ကျန်ငွေ ပြင်ဆင်ရန်',
+    deposit: 'ငွေထည့်ရန်',
+    withdraw: 'သုံးစွဲ / ထုတ်ယူ',
+    setExact: 'လက်ကျန်အတိအကျထား',
+    currencyRatesNote: 'ခန့်မှန်း ငွေလဲနှုန်းဖြင့် တွက်ချက်ပြသထားသည်',
+    defaultNames: {
+      cash: 'ငွေသား',
+      bank: 'ဘဏ်စာရင်း',
+    },
+    categories: {
+      cash: 'ငွေသား',
+      bank: 'ဘဏ်စာရင်း',
+      ewallet: 'ပိုက်ဆံအိတ်',
+      savings: 'စုငွေ',
+      partner: 'မိတ်ဖက် / လူပုဂ္ဂိုလ်',
+    },
+    currencies: {
+      IDR: 'အင်ဒိုနီးရှား ရူပီယာ',
+      MMK: 'မြန်မာကျပ်',
+      USD: 'အမေရိကန် ဒေါ်လာ',
+      EUR: 'ယူရို',
+      THB: 'ထိုင်းဘတ်',
+    },
+    entryTypes: {
+      lent: 'သင် ငွေချေးပေးခဲ့သည်',
+      borrowed: 'သင် ငွေချေးယူခဲ့သည်',
+      shared_you_paid: 'မျှဝေသုံးစွဲမှု (သင် ပေးချေ)',
+      shared_they_paid: 'မျှဝေသုံးစွဲမှု (သူ ပေးချေ)',
+      repayment_received: 'ပြန်ဆပ်ငွေ လက်ခံရရှိ',
+      repayment_sent: 'ပြန်ဆပ်ငွေ ပေးချေခဲ့',
+      adjustment: 'လက်ကျန် ပြင်ဆင်ချက်',
+    },
+    entryTypeShort: {
+      lent: 'ချေးပေး',
+      borrowed: 'ချေးယူ',
+      shared_you_paid: 'ခွဲဝေ · သင်ပေး',
+      shared_they_paid: 'ခွဲဝေ · သူပေး',
+      repayment_received: 'ပြန်ဆပ်ရရှိ',
+      repayment_sent: 'ပြန်ဆပ်ပေး',
+      adjustment: 'ပြင်ဆင်မှု',
+    },
+
+    navAccounts: 'ငွေစာရင်း',
+    navTransactions: 'အဝင်/အထွက်',
+    navCalendar: 'ပြက္ခဒိန်',
+    logTransaction: 'စာရင်းသွင်းရန်',
+    manageCategories: 'အမျိုးအစားများ',
+    transactionsTitle: 'နေ့စဉ် ငွေစာရင်းမှတ်တမ်း',
+    transactionsSubtitle: 'ဝင်ငွေ၊ အသုံးစရိတ်နှင့် လွှဲပြောင်းမှုများကို စာရင်းများနှင့် ချိတ်ဆက်ထားသည်။',
+    calendarTitle: 'လစဉ် ပြက္ခဒိန်',
+    calendarSubtitle: 'နေ့ရက်တစ်ခုချင်းစီကို နှိပ်၍ ထိုနေ့၏ အသုံးစရိတ်များကို ကြည့်ရှုပါ။',
+    monthlyIncome: 'လစဉ် ဝင်ငွေ',
+    monthlyExpense: 'လစဉ် အသုံးစရိတ်',
+    monthlyNet: 'လစဉ် အသားတင်',
+    dailyNetLabel: 'နေ့စဉ် အသားတင်',
+    dayFeedTitle: 'နေ့စဉ် မှတ်တမ်းများ',
+    noTransactionsMonth: 'ဤလအတွက် ငွေစာရင်းမှတ်တမ်း မရှိသေးပါ။',
+    noTransactionsDay: 'ဤနေ့တွင် မှတ်တမ်းတင်ထားခြင်း မရှိပါ။',
+    addOnSelectedDay: 'ဤနေ့တွင် စာရင်းသွင်းရန်',
+    clearDayFilter: 'တစ်လလုံး ပြန်ပြရန်',
+    showingDayPrefix: 'ရွေးချယ်ထားသောနေ့',
+    allMonthTransactions: 'တစ်လလုံး',
+    newTransactionTitle: 'ငွေစာရင်းအသစ် သွင်းရန်',
+    editTransactionTitle: 'ငွေစာရင်း ပြင်ဆင်ရန်',
+    txTypeLabel: 'စာရင်း အမျိုးအစား',
+    txTypes: {
+      expense: 'အသုံးစရိတ်',
+      income: 'ဝင်ငွေ',
+      transfer: 'လွှဲပြောင်းမှု',
+    },
+    fromAccountLabel: 'မှ စာရင်း',
+    toAccountLabel: 'သို့ စာရင်း',
+    accountSelectLabel: 'ငွေစာရင်း',
+    txNotePlaceholder: 'ဥပမာ - နေ့လယ်စာ၊ အိမ်လခ၊ Grace ထံ လွှဲငွေ...',
+    partnerTransferHint: 'မိတ်ဖက်စာရင်းနှင့် လွှဲပြောင်းပါက မျှဝေလက်ကျန်ကို အလိုအလျောက် ပြင်ဆင်ပေးပါမည်။',
+    sameAccountError: 'လွှဲပြောင်းရန် မတူညီသော စာရင်းနှစ်ခုကို ရွေးချယ်ပါ။',
+    categoryBreakdownTitle: 'အမျိုးအစားအလိုက် ခွဲခြမ်းစိတ်ဖြာမှု',
+    categoryBreakdownSubtitle: 'ရွေးချယ်ထားသော လအတွက် အသုံးစရိတ် အချိုးအစား',
+    totalSpentLabel: 'စုစုပေါင်း သုံးစွဲငွေ',
+    noExpenseBreakdown: 'ဤလအတွက် အသုံးစရိတ် မှတ်တမ်း မရှိသေးပါ။',
+    otherCategories: 'အခြား',
+    categoriesManagerTitle: 'အမျိုးအစားများ စီမံရန်',
+    addCategoryTitle: 'အမျိုးအစား အသစ်ထည့်ရန်',
+    editCategoryTitle: 'အမျိုးအစား ပြင်ဆင်ရန်',
+    categoryNamePlaceholder: 'ဥပမာ - ကျန်းမာရေး၊ ခရီးသွား၊ အင်တာနက်',
+    categoryKindLabel: 'အသုံးပြုမည့် ပုံစံ',
+    categoryKinds: {
+      expense: 'အသုံးစရိတ်',
+      income: 'ဝင်ငွေ',
+      both: 'နှစ်မျိုးလုံး',
+    },
+    transferLabel: 'လွှဲပြောင်းမှု',
+    weekdaysShort: ['တနင်္ဂ', 'တနင်္လာ', 'အင်္ဂါ', 'ဗုဒ္ဓ', 'ကြာသ', 'သောကြာ', 'စနေ'],
+    todayLabel: 'ယနေ့',
+    recentActivityTitle: 'မကြာသေးမီ မှတ်တမ်းများ',
+    viewAllTransactions: 'အားလုံးကြည့်ရန်',
+    defaultCategories: {
+      food: 'အစားအသောက်',
+      transport: 'သယ်ယူပို့ဆောင်ရေး',
+      rent: 'အိမ်လခနှင့် မီတာခ',
+      salary: 'သင်ကြားရေး / လစာ',
+      shopping: 'ဈေးဝယ်ခြင်း',
+      gifts: 'လက်ဆောင် / မိတ်ဖက်',
+      coffee: 'ကော်ဖီနှင့် အဆာပြေ',
+      freelance: 'အပိုဝင်ငွေ / ဘောနပ်စ်',
+    },
+    navSplitBills: 'ဘေလ်ခွဲမည်',
+    paymentSettings: 'ငွေလွှဲအချက်အလက်',
+    paymentSettingsTitle: 'သိမ်းဆည်းထားသော ငွေလွှဲအချက်အလက်များ',
+    paymentSettingsSubtitle: 'WhatsApp ဘေလ်ဖြတ်ပိုင်းတိုင်း၏ အောက်ခြေတွင် အလိုအလျောက် ထည့်သွင်းပေးပါမည်။',
+    bankNameLabel: 'ဘဏ်အမည်',
+    bankNamePlaceholder: 'ဥပမာ - KBZ Bank, CB Bank, BCA',
+    accountNumberLabel: 'ဘဏ်အကောင့်နံပါတ်',
+    accountNumberPlaceholder: 'ဥပမာ - 8820 4519 30',
+    accountHolderLabel: 'အကောင့်အမည်',
+    accountHolderPlaceholder: 'ဥပမာ - Suu Buu User',
+    ewalletNoteLabel: 'GoPay / KBZPay / QR မှတ်ချက်',
+    ewalletNotePlaceholder: 'ဥပမာ - GoPay: 0812-3456-7890 သို့မဟုတ် QR မှတ်ချက်',
+    partnerPhoneLabel: 'WhatsApp ဖုန်းနံပါတ် (မထည့်လည်းရ)',
+    partnerPhonePlaceholder: 'ဥပမာ - +6281234567890',
+    splitBillsTitle: 'ဘေလ်ခွဲခြင်းနှင့် WhatsApp ဖြတ်ပိုင်း',
+    splitBillsSubtitle: 'ပစ္စည်းအလိုက် စာရင်းခွဲပါ၊ WhatsApp ဖြတ်ပိုင်းပို့ပါ၊ ပြန်ဆပ်ငွေများ မှတ်သားပါ။',
+    newSplitBill: 'ဘေလ်ခွဲ အသစ်ဖန်တီး',
+    editSplitBill: 'ဘေလ်ခွဲ ပြင်ဆင်ရန်',
+    billTitleLabel: 'ဘေလ်ခေါင်းစဉ်',
+    billTitlePlaceholder: 'ဥပမာ - ဟော့ပေါ့ညစာ၊ ခရီးစဉ်ကုန်ကျစရိတ်',
+    paidByLabel: 'ပေးချေခဲ့သော စာရင်း',
+    splitModeLabel: 'ခွဲဝေမည့် ပုံစံ',
+    splitEqual: 'အညီအမျှ ခွဲမည်',
+    splitByItem: 'ပစ္စည်းအလိုက် ခွဲမည်',
+    itemsLabel: 'ပစ္စည်းနှင့် ဈေးနှုန်းများ',
+    addItem: 'ပစ္စည်းထည့်ရန်',
+    itemNamePlaceholder: 'ပစ္စည်းအမည် (ဥပမာ - ကြာဇံကြော်)',
+    itemPricePlaceholder: 'ဈေးနှုန်း',
+    assignToLabel: 'ခွဲဝေမည့်သူများ:',
+    unassignedWarning: 'လူမရွေးထားသော ပစ္စည်းများကို အားလုံးကြား အညီအမျှ ခွဲပေးပါမည်။',
+    participantsLabel: 'ပါဝင်သူများ',
+    includeMeLabel: 'မိမိကိုယ်တိုင် ထည့်သွင်းမည်',
+    meLabel: 'သင်',
+    addFromPartners: 'မိတ်ဖက်စာရင်းမှ ထည့်ရန်:',
+    addPersonPlaceholder: 'အမည် (ဥပမာ - Kevin)',
+    addPhonePlaceholder: 'ဖုန်းနံပါတ် (မထည့်လည်းရ)',
+    addPersonBtn: 'ထည့်ရန်',
+    recordBillExpenseLabel: 'ပေးချေသည့် စာရင်းတွင် အသုံးစရိတ် မှတ်တမ်းတင်မည်',
+    recordBillExpenseHint: 'စုစုပေါင်းငွေကို ပေးချေသည့်စာရင်းမှ နုတ်ပြီး ချိတ်ဆက်ထားသော မိတ်ဖက်လက်ကျန်ကို ပြင်ဆင်ပေးမည်။',
+    billTotalLabel: 'စုစုပေါင်း ဘေလ်',
+    unpaidTotalLabel: 'မပေးရသေး',
+    collectedTotalLabel: 'ရရှိပြီး',
+    unpaidBadge: 'မပေးရသေး',
+    paidBadge: 'ပေးပြီး',
+    markAsPaid: 'ပေးပြီးမှတ်သား',
+    receivedIntoLabel: 'ငွေလက်ခံရရှိသည့် စာရင်း',
+    confirmPaymentBtn: 'ပေးချေပြီး အတည်ပြု',
+    paidIntoPrefix: 'လက်ခံရရှိသည့် စာရင်း',
+    whatsappVoucherTitle: 'WhatsApp ဘေလ်ဖြတ်ပိုင်း',
+    voucherPreviewLabel: 'ဖြတ်ပိုင်း နမူနာ',
+    voucherLanguageLabel: 'ဖြတ်ပိုင်း ဘာသာစကား',
+    copyVoucher: 'ဖြတ်ပိုင်း ကူးယူရန်',
+    copiedVoucher: 'ကူးယူပြီးပါပြီ!',
+    sendViaWhatsapp: 'WhatsApp ဖြင့် ပို့ရန်',
+    openVoucher: 'ဖြတ်ပိုင်း',
+    emptySplitBillsTitle: 'ဘေလ်ခွဲမှတ်တမ်း မရှိသေးပါ',
+    emptySplitBillsSubtitle: 'ကုန်ကျစရိတ်ခွဲဝေရန်နှင့် WhatsApp ဖြတ်ပိုင်းပို့ရန် ဘေလ်အသစ်တစ်ခု ဖန်တီးပါ။',
+    editPaymentDetailsLink: 'ငွေလွှဲအချက်အလက် ပြင်ဆင်ရန်',
+    voucherPaymentHeader: 'ငွေလွှဲရန် အချက်အလက်',
+    voucherItemsHeader: 'အသေးစိတ် စာရင်း',
+    voucherSharesHeader: 'တစ်ဦးချင်း ကျသင့်ငွေ',
+    voucherPaidByPrefix: 'ပေးချေသူ စာရင်း',
+    voucherFooterNote: 'Suu Buu မှ ထုတ်ပေးသည်',
+
+    soundOn: 'အသံဖွင့်',
+    soundMuted: 'အသံပိတ်',
+    cloudSynced: 'Cloud ချိတ်ပြီး',
+    cloudSyncing: 'ချိတ်ဆက်နေ...',
+    cloudOffline: 'အော့ဖ်လိုင်းသိမ်း',
+    cloudLocalOnly: 'Cloud ချိတ်ရန်',
+    cloudAuthTitle: 'Cloud Sync နှင့် အကောင့်',
+    cloudAuthSubtitle: 'လက်တော့ပ်နှင့် ဖုန်းကြား ငွေစာရင်း၊ ဘေလ်ခွဲနှင့် ဆက်တင်များကို တိုက်ရိုက်ချိတ်ဆက်ပါ။',
+    cloudNotConfiguredTitle: 'Firebase Config လိုအပ်ပါသည်',
+    cloudNotConfiguredDesc: 'Cloud Sync ဖွင့်ရန် .env.local တွင် VITE_FIREBASE_* တန်ဖိုးများ ထည့်သွင်းပါ။ လက်ရှိတွင် စက်အတွင်း၌သာ သိမ်းဆည်းထားပါသည်။',
+    continueWithGoogle: 'Google ဖြင့် ဝင်ရောက်ရန်',
+    emailLabel: 'အီးမေးလ်',
+    passwordLabel: 'စကားဝှက်',
+    signInBtn: 'အကောင့်ဝင်ရန်',
+    createAccountBtn: 'အကောင့်အသစ်ဖွင့်ရန်',
+    switchToSignUp: 'အကောင့်မရှိသေးဘူးလား? အသစ်ဖွင့်ပါ',
+    switchToSignIn: 'အကောင့်ရှိပြီးသားလား? ဝင်ရောက်ပါ',
+    signOutBtn: 'အကောင့်ထွက်ရန်',
+    signedInAs: 'ဝင်ရောက်ထားသူ',
+    syncOfflineCacheNote: 'အင်တာနက်မရှိချိန်တွင်လည်း Firestore အော့ဖ်လိုင်းကက်ရှ်ဖြင့် အသုံးပြုနိုင်ပါသည်။',
+    notificationsTitle: 'အသိပေးချက်နှင့် သတိပေးချက်များ',
+    notificationsSubtitle: 'မပေးရသေးသော ဘေလ်ခွဲများနှင့် နေ့စဉ်အသုံးစရိတ် မှတ်တမ်းတင်ရန် သတိပေးချက်။',
+    browserNotificationsLabel: 'ဘရောက်ဇာ အသိပေးချက်',
+    browserNotifGranted: 'ခွင့်ပြုပြီး',
+    browserNotifDefault: 'မဖွင့်ရသေးပါ',
+    browserNotifDenied: 'ဘရောက်ဇာမှ ပိတ်ထားသည်',
+    browserNotifUnsupported: 'ဤဘရောက်ဇာတွင် မပံ့ပိုးပါ',
+    enableBrowserNotifBtn: 'ခွင့်ပြုချက်ဖွင့်ရန်',
+    testNotificationBtn: 'သတိပေးချက် စမ်းသပ်ပို့ရန်',
+    dailyReminderToggle: 'နေ့စဉ် အသုံးစရိတ် မှတ်တမ်းသတိပေးချက်',
+    dailyReminderTimeLabel: 'သတိပေးမည့် အချိန်',
+    unpaidSplitRemindersTitle: 'မပေးရသေးသော ဘေလ်ခွဲများ',
+    noUnpaidSplitReminders: 'ဘေလ်ခွဲအားလုံး စာရင်းရှင်းပြီးပါပြီ!',
+    dailyLogReminderTitle: 'နေ့စဉ် ငွေစာရင်း စစ်ဆေးချက်',
+    dailyLogDone: 'ယနေ့အတွက် ငွေစာရင်း မှတ်တမ်းတင်ပြီးပါပြီ!',
+    dailyLogPending: 'ယနေ့အတွက် ငွေစာရင်း မသွင်းရသေးပါ။',
+    logTodayExpenseBtn: 'ယနေ့စာရင်း သွင်းရန်',
+    viewBillBtn: 'ဘေလ်ကြည့်ရန်',
+    peopleOwePrefix: 'မပေးရသေး',
+  },
+};

@@ -1,0 +1,109 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", "Noto Sans Myanmar", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --color-slate-canvas: #e9eff6;
+  --color-slate-ink: #1e293b;
+  --color-slate-muted: #64748b;
+}
+
+@layer base {
+  html,
+  body {
+    font-family: var(--font-sans);
+    background-color: #e9eff6;
+    color: #1e293b;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Ensure Myanmar script diacritics have comfortable vertical breathing room */
+  html[lang="my"] body {
+    line-height: 1.65;
+  }
+}
+
+/* Soft ambient backdrop blobs for glassmorphic depth */
+.suu-ambient-bg {
+  background:
+    radial-gradient(circle at 12% 14%, rgba(186, 230, 253, 0.45) 0%, transparent 42%),
+    radial-gradient(circle at 86% 18%, rgba(199, 210, 254, 0.38) 0%, transparent 44%),
+    radial-gradient(circle at 74% 82%, rgba(167, 243, 208, 0.32) 0%, transparent 46%),
+    linear-gradient(155deg, #edf2f8 0%, #e4ebf4 52%, #eaeff7 100%);
+}
+
+/* Hybrid Glassmorphism + Neumorphism Card */
+.glass-neu {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.72), rgba(235, 242, 250, 0.48));
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  box-shadow:
+    10px 12px 26px rgba(169, 184, 205, 0.42),
+    -8px -8px 20px rgba(255, 255, 255, 0.88);
+}
+
+.glass-neu-elevated {
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.82), rgba(236, 243, 251, 0.62));
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  box-shadow:
+    16px 18px 36px rgba(154, 171, 194, 0.48),
+    -10px -10px 26px rgba(255, 255, 255, 0.94);
+}
+
+/* Pure Neumorphic Tactile Controls */
+.neu-btn {
+  background: linear-gradient(145deg, #f3f7fb, #e2e9f2);
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  box-shadow:
+    5px 5px 12px rgba(173, 188, 208, 0.55),
+    -5px -5px 12px rgba(255, 255, 255, 0.92);
+  transition: box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.neu-btn:hover {
+  background: linear-gradient(145deg, #f7faff, #e6edf5);
+}
+
+.neu-btn:active {
+  box-shadow:
+    inset 3px 3px 7px rgba(173, 188, 208, 0.58),
+    inset -3px -3px 7px rgba(255, 255, 255, 0.88);
+}
+
+.neu-btn-primary {
+  background: linear-gradient(145deg, #4f6d8c, #3a5572);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  color: #f8fafc;
+  box-shadow:
+    6px 8px 16px rgba(58, 85, 114, 0.32),
+    -4px -4px 12px rgba(255, 255, 255, 0.8);
+}
+
+.neu-btn-primary:hover {
+  background: linear-gradient(145deg, #567698, #405d7c);
+}
+
+.neu-inset {
+  background: linear-gradient(145deg, #dfe7f1, #edf3fa);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  box-shadow:
+    inset 4px 4px 9px rgba(172, 187, 207, 0.52),
+    inset -4px -4px 9px rgba(255, 255, 255, 0.86);
+}
+
+.neu-icon-well {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.78), rgba(226, 234, 244, 0.78));
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  box-shadow:
+    4px 4px 10px rgba(173, 188, 208, 0.42),
+    -4px -4px 10px rgba(255, 255, 255, 0.9);
+}
+
+/* Tabular numbers for steady animated balance counters */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
