@@ -1,11 +1,13 @@
 import {
   collection,
+  deleteDoc,
   doc,
+  getDoc,
   getDocs,
   getDocsFromServer,
   onSnapshot,
   QuerySnapshot,
-  writeBatch,
+  setDoc,
 } from 'firebase/firestore';
 import {
   Account,
@@ -13,21 +15,27 @@ import {
   Language,
   PaymentTransferDetails,
   SplitBill,
+  ThemeId,
   Transaction,
   TransactionCategory,
+  UserProfile,
 } from '../types/finance';
 import { db } from './firebase';
 
 export const SESSION_CLIENT_ID = `cli-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
+/** Strict timeout used so cloud reads can never leave the UI stuck on "Syncing". */
+export const CLOUD_FETCH_TIMEOUT_MS = 4000;
+
 export interface CloudPreferences {
   lang: Language;
   currency: CurrencyCode;
   soundEnabled: boolean;
+  hapticEnabled?: boolean;
   dailyReminderEnabled: boolean;
   dailyReminderTime: string;
   paymentDetails: PaymentTransferDetails;
-  theme?: 'light' | 'dark';
+  theme?: ThemeId | 'light' | 'dark';
 }
 
 export interface WorkspaceSnapshotData {
@@ -53,6 +61,45 @@ export interface CloudWorkspaceFetchResult {
   data: WorkspaceSnapshotData;
 }
 
+export const VALID_THEMES: ThemeId[] = [
+  'alabaster',
+  'obsidian',
+  'kyat-gold',
+  'mint-frost',
+];
+
+export function normalizeThemeId(value: unknown): ThemeId | undefined {
+  if (value === 'dark' || value === 'obsidian') return 'obsidian';
+  if (value === 'light' || value === 'alabaster') return 'alabaster';
+  if (value === 'kyat-gold' || value === 'mint-frost') return value;
+  return undefined;
+}
+
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    let settled = false;
+    const timer = window.setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      reject(new Error('cloud-timeout'));
+    }, ms);
+    promise.then(
+      (value) => {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(timer);
+        resolve(value);
+      },
+      (err) => {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(timer);
+        reject(err);
+      }
+    );
+  });
+}
+
 /** Recursively strips undefined values so Firestore writes never fail */
 function stripUndefined<T>(value: T): T {
   if (Array.isArray(value)) {
@@ -70,68 +117,143 @@ function stripUndefined<T>(value: T): T {
   return value;
 }
 
+/**
+ * Writes only the provided workspace slices to Cloud Firestore using setDoc.
+ * Each setDoc resolves as soon as the write is acknowledged locally/remotely,
+ * allowing the UI to switch to "Synced" immediately without waiting on
+ * onSnapshot listener round-trips.
+ */
 export async function pushWorkspaceToCloud(
   uid: string,
   payload: WorkspacePayload
 ): Promise<void> {
   if (!db) return;
 
-  const batch = writeBatch(db);
   const now = new Date().toISOString();
   const colRef = collection(db, 'users', uid, 'appData');
+  const writes: Promise<void>[] = [];
 
   if (payload.accounts !== undefined) {
-    batch.set(
-      doc(colRef, 'accounts'),
-      stripUndefined({
-        items: payload.accounts,
-        updatedAt: now,
-        clientId: SESSION_CLIENT_ID,
-      })
+    writes.push(
+      setDoc(
+        doc(colRef, 'accounts'),
+        stripUndefined({
+          items: payload.accounts,
+          updatedAt: now,
+          clientId: SESSION_CLIENT_ID,
+        })
+      )
     );
   }
   if (payload.transactions !== undefined) {
-    batch.set(
-      doc(colRef, 'transactions'),
-      stripUndefined({
-        items: payload.transactions,
-        updatedAt: now,
-        clientId: SESSION_CLIENT_ID,
-      })
+    writes.push(
+      setDoc(
+        doc(colRef, 'transactions'),
+        stripUndefined({
+          items: payload.transactions,
+          updatedAt: now,
+          clientId: SESSION_CLIENT_ID,
+        })
+      )
     );
   }
   if (payload.categories !== undefined) {
-    batch.set(
-      doc(colRef, 'categories'),
-      stripUndefined({
-        items: payload.categories,
-        updatedAt: now,
-        clientId: SESSION_CLIENT_ID,
-      })
+    writes.push(
+      setDoc(
+        doc(colRef, 'categories'),
+        stripUndefined({
+          items: payload.categories,
+          updatedAt: now,
+          clientId: SESSION_CLIENT_ID,
+        })
+      )
     );
   }
   if (payload.splitBills !== undefined) {
-    batch.set(
-      doc(colRef, 'splitBills'),
-      stripUndefined({
-        items: payload.splitBills,
-        updatedAt: now,
-        clientId: SESSION_CLIENT_ID,
-      })
+    writes.push(
+      setDoc(
+        doc(colRef, 'splitBills'),
+        stripUndefined({
+          items: payload.splitBills,
+          updatedAt: now,
+          clientId: SESSION_CLIENT_ID,
+        })
+      )
     );
   }
   if (payload.preferences !== undefined) {
-    batch.set(
-      doc(colRef, 'preferences'),
-      stripUndefined({
-        ...payload.preferences,
-        updatedAt: now,
-        clientId: SESSION_CLIENT_ID,
-      })
+    writes.push(
+      setDoc(
+        doc(colRef, 'preferences'),
+        stripUndefined({
+          ...payload.preferences,
+          updatedAt: now,
+          clientId: SESSION_CLIENT_ID,
+        })
+      )
     );
   }
 
-  await batch.commit();
+  if (writes.length === 0) return;
+  await Promise.all(writes);
+}
+
+export async function pushUserProfileToCloud(
+  uid: string,
+  profile: UserProfile
+): Promise<void> {
+  if (!db) return;
+  try {
+    await withTimeout(
+      setDoc(
+        doc(db, 'users', uid, 'profile', 'main'),
+        stripUndefined({ ...profile, updatedAt: new Date().toISOString() })
+      ),
+      CLOUD_FETCH_TIMEOUT_MS
+    );
+  } catch {
+    // Profile cloud save is best-effort; local storage already holds it.
+  }
+}
+
+export async function fetchUserProfileFromCloud(
+  uid: string
+): Promise<UserProfile | null> {
+  if (!db) return null;
+  try {
+    const snap = await withTimeout(
+      getDoc(doc(db, 'users', uid, 'profile', 'main')),
+      CLOUD_FETCH_TIMEOUT_MS
+    );
+    if (!snap.exists()) return null;
+    const data = snap.data();
+    return {
+      username: typeof data.username === 'string' ? data.username : '',
+      phone: typeof data.phone === 'string' ? data.phone : '',
+      email: typeof data.email === 'string' ? data.email : '',
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** Permanently removes all Firestore data for a user (appData + profile). */
+export async function deleteUserCloudData(uid: string): Promise<void> {
+  if (!db) return;
+  try {
+    const appDataSnap = await withTimeout(
+      getDocs(collection(db, 'users', uid, 'appData')),
+      CLOUD_FETCH_TIMEOUT_MS
+    );
+    const deletes: Promise<void>[] = [];
+    appDataSnap.forEach((docSnap) => {
+      deletes.push(deleteDoc(docSnap.ref));
+    });
+    deletes.push(deleteDoc(doc(db, 'users', uid, 'profile', 'main')));
+    await Promise.all(deletes);
+  } catch {
+    // Best effort — proceed with account deletion even if offline.
+  }
 }
 
 function parseWorkspaceSnapshot(
@@ -157,14 +279,18 @@ function parseWorkspaceSnapshot(
     } else if (docSnap.id === 'splitBills' && Array.isArray(data.items)) {
       result.splitBills = data.items as SplitBill[];
     } else if (docSnap.id === 'preferences') {
+      const normalizedTheme = normalizeThemeId(data.theme);
       result.preferences = {
         lang: data.lang,
         currency: data.currency,
         soundEnabled: data.soundEnabled,
+        ...(typeof data.hapticEnabled === 'boolean'
+          ? { hapticEnabled: data.hapticEnabled }
+          : {}),
         dailyReminderEnabled: data.dailyReminderEnabled,
         dailyReminderTime: data.dailyReminderTime,
         paymentDetails: data.paymentDetails,
-        ...(data.theme === 'dark' || data.theme === 'light' ? { theme: data.theme } : {}),
+        ...(normalizedTheme ? { theme: normalizedTheme } : {}),
       };
     }
   });
@@ -185,7 +311,8 @@ function hasWorkspaceContent(data: WorkspaceSnapshotData): boolean {
 /**
  * Fetches the user's workspace from Cloud Firestore BEFORE any local data is
  * considered for upload. Uses the server as the authoritative source and only
- * falls back to the local cache when the server cannot be reached (offline).
+ * falls back to the local cache when the server cannot be reached (offline) or
+ * takes longer than CLOUD_FETCH_TIMEOUT_MS (strict 4-second timeout).
  */
 export async function fetchWorkspaceFromCloud(
   uid: string
@@ -194,20 +321,30 @@ export async function fetchWorkspaceFromCloud(
   if (!db) return { exists: false, data: empty };
 
   const colRef = collection(db, 'users', uid, 'appData');
-  let snapshot: QuerySnapshot;
-  try {
-    snapshot = await getDocsFromServer(colRef);
-  } catch {
-    try {
-      snapshot = await getDocs(colRef);
-    } catch {
-      return { exists: false, data: empty };
-    }
-  }
 
-  const data = parseWorkspaceSnapshot(snapshot, false);
-  const exists = hasWorkspaceContent(data);
-  return { exists, data };
+  const load = async (): Promise<QuerySnapshot | null> => {
+    try {
+      return await withTimeout(getDocsFromServer(colRef), 3400);
+    } catch {
+      // Server unreachable, offline, or timed out — fall back to local cache.
+      try {
+        return await withTimeout(getDocs(colRef), 500);
+      } catch {
+        return null;
+      }
+    }
+  };
+
+  try {
+    // Strict overall 4-second cap: the UI can never hang on "Syncing".
+    const snapshot = await withTimeout(load(), CLOUD_FETCH_TIMEOUT_MS);
+    if (!snapshot) return { exists: false, data: empty };
+    const data = parseWorkspaceSnapshot(snapshot, false);
+    const exists = hasWorkspaceContent(data);
+    return { exists, data };
+  } catch {
+    return { exists: false, data: empty };
+  }
 }
 
 export function subscribeWorkspaceCloud(

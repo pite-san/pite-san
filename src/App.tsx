@@ -1,6 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { User, onAuthStateChanged } from 'firebase/auth';
+import {
+  EmailAuthProvider,
+  User,
+  deleteUser,
+  onAuthStateChanged,
+  reauthenticateWithCredential,
+  reauthenticateWithPopup,
+  signOut,
+} from 'firebase/auth';
 import {
   ArrowDownLeft,
   ArrowUpRight,
@@ -26,8 +34,10 @@ import {
   PartnerLedgerEntry,
   PaymentTransferDetails,
   SplitBill,
+  ThemeId,
   Transaction,
   TransactionCategory,
+  UserProfile,
 } from './types/finance';
 import { SEED_ACCOUNTS } from './data/seedAccounts';
 import { SEED_CATEGORIES } from './data/seedCategories';
@@ -47,14 +57,19 @@ import {
   playSaveChime,
   setSoundEnabled as setAudioEngineEnabled,
 } from './utils/soundEffects';
-import { auth, isFirebaseConfigured } from './services/firebase';
+import { auth, googleProvider, isFirebaseConfigured } from './services/firebase';
 import {
+  deleteUserCloudData,
+  fetchUserProfileFromCloud,
   fetchWorkspaceFromCloud,
+  normalizeThemeId,
+  pushUserProfileToCloud,
   pushWorkspaceToCloud,
   subscribeWorkspaceCloud,
   WorkspacePayload,
   WorkspaceSnapshotData,
 } from './services/cloudSync';
+import { setHapticsEnabled, triggerHaptic } from './utils/haptics';
 import { HeaderBar } from './components/HeaderBar';
 import { SummaryHero } from './components/SummaryHero';
 import { AccountCard } from './components/AccountCard';
@@ -69,6 +84,8 @@ import { WhatsAppVoucherModal } from './components/modals/WhatsAppVoucherModal';
 import { CloudSyncModal } from './components/modals/CloudSyncModal';
 import { DateRangeStatementModal } from './components/modals/DateRangeStatementModal';
 import { NotificationCenterModal } from './components/modals/NotificationCenterModal';
+import { SettingsModal, DeleteAccountResult } from './components/modals/SettingsModal';
+import { OnboardingTutorial } from './components/OnboardingTutorial';
 import { DayByDayFeed } from './components/transactions/DayByDayFeed';
 import {
   MonthlyCalendarView,
@@ -82,7 +99,7 @@ import { CelebrationBurst } from './components/CelebrationBurst';
 import { BeforeInstallPromptEvent } from './utils/pwa';
 
 type MainTab = 'accounts' | 'transactions' | 'calendar' | 'split';
-type ThemeMode = 'light' | 'dark';
+type ThemeMode = ThemeId;
 type FilterTab = 'all' | 'standard' | 'partner';
 
 const STORAGE_ACCOUNTS_KEY = 'suu-buu:accounts:v1';
@@ -93,7 +110,10 @@ const STORAGE_PAYMENT_DETAILS_KEY = 'suu-buu:payment-details:v1';
 const STORAGE_LANG_KEY = 'suu-buu:lang:v1';
 const STORAGE_CURRENCY_KEY = 'suu-buu:currency:v1';
 const STORAGE_SOUND_KEY = 'suu-buu:sound:v1';
+const STORAGE_HAPTIC_KEY = 'suu-buu:haptics:v1';
 const STORAGE_THEME_KEY = 'suu-buu:theme:v1';
+const STORAGE_PROFILE_KEY = 'suu-buu:profile:v1';
+const STORAGE_ONBOARDING_KEY = 'suu-buu:onboarding-seen:v1';
 const STORAGE_REMINDER_ENABLED_KEY = 'suu-buu:reminder-enabled:v1';
 const STORAGE_REMINDER_TIME_KEY = 'suu-buu:reminder-time:v1';
 const STORAGE_LAST_NOTIF_DATE_KEY = 'suu-buu:last-notif-date:v1';
@@ -190,18 +210,41 @@ function loadInitialCurrency(): CurrencyCode {
 function loadInitialTheme(): ThemeMode {
   try {
     const raw = localStorage.getItem(STORAGE_THEME_KEY);
-    if (raw === 'light' || raw === 'dark') return raw;
+    const normalized = normalizeThemeId(raw);
+    if (normalized) return normalized;
   } catch {
     // ignore
   }
-  if (
-    typeof window !== 'undefined' &&
-    window.matchMedia?.('(prefers-color-scheme: dark)').matches
-  ) {
-    return 'dark';
-  }
-  return 'light';
+  return 'alabaster';
 }
+
+const EMPTY_PROFILE: UserProfile = { username: '', phone: '', email: '' };
+
+function loadInitialProfile(): UserProfile {
+  try {
+    const raw = localStorage.getItem(STORAGE_PROFILE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') {
+        return {
+          username: typeof parsed.username === 'string' ? parsed.username : '',
+          phone: typeof parsed.phone === 'string' ? parsed.phone : '',
+          email: typeof parsed.email === 'string' ? parsed.email : '',
+        };
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return EMPTY_PROFILE;
+}
+
+const THEME_META_COLORS: Record<ThemeMode, string> = {
+  alabaster: '#e9eff6',
+  obsidian: '#141821',
+  'kyat-gold': '#faf6ee',
+  'mint-frost': '#eef7f4',
+};
 
 interface LocalWorkspaceState {
   accounts: Account[];
@@ -211,6 +254,7 @@ interface LocalWorkspaceState {
   lang: Language;
   currency: CurrencyCode;
   soundEnabled: boolean;
+  hapticEnabled: boolean;
   dailyReminderEnabled: boolean;
   dailyReminderTime: string;
   paymentDetails: PaymentTransferDetails;
@@ -227,6 +271,7 @@ function workspaceFingerprints(state: LocalWorkspaceState) {
       lang: state.lang,
       currency: state.currency,
       soundEnabled: state.soundEnabled,
+      hapticEnabled: state.hapticEnabled,
       dailyReminderEnabled: state.dailyReminderEnabled,
       dailyReminderTime: state.dailyReminderTime,
       paymentDetails: state.paymentDetails,
@@ -265,9 +310,18 @@ export function App() {
   const [lang, setLang] = useState<Language>(loadInitialLang);
   const [currency, setCurrency] = useState<CurrencyCode>(loadInitialCurrency);
   const [theme, setTheme] = useState<ThemeMode>(loadInitialTheme);
+  const [profile, setProfile] = useState<UserProfile>(loadInitialProfile);
   const [soundEnabled, setSoundEnabled] = useState<boolean>(() => {
     try {
       const raw = localStorage.getItem(STORAGE_SOUND_KEY);
+      return raw === null ? true : raw === 'true';
+    } catch {
+      return true;
+    }
+  });
+  const [hapticEnabled, setHapticEnabled] = useState<boolean>(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_HAPTIC_KEY);
       return raw === null ? true : raw === 'true';
     } catch {
       return true;
@@ -294,6 +348,25 @@ export function App() {
   const [syncStatus, setSyncStatus] = useState<'local' | 'syncing' | 'synced' | 'offline'>('local');
   const [cloudModalOpen, setCloudModalOpen] = useState(false);
   const [notifModalOpen, setNotifModalOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [tutorialOpen, setTutorialOpen] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(STORAGE_ONBOARDING_KEY) !== '1';
+    } catch {
+      return false;
+    }
+  });
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+
+  const showToast = (message: string) => {
+    setToastMessage(message);
+    if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => {
+      setToastMessage(null);
+      toastTimerRef.current = null;
+    }, 2200);
+  };
   const cloudHydratedRef = useRef(false);
   const activeUidRef = useRef<string | null>(null);
   const lastSyncedFingerprintRef = useRef({
@@ -370,8 +443,10 @@ export function App() {
 
   useEffect(() => {
     const root = document.documentElement;
-    root.classList.toggle('dark', theme === 'dark');
-    root.style.colorScheme = theme;
+    const isDark = theme === 'obsidian';
+    root.dataset.theme = theme;
+    root.classList.toggle('dark', isDark);
+    root.style.colorScheme = isDark ? 'dark' : 'light';
     try {
       localStorage.setItem(STORAGE_THEME_KEY, theme);
     } catch {
@@ -379,9 +454,38 @@ export function App() {
     }
     const themeMeta = document.querySelector('meta[name="theme-color"]');
     if (themeMeta) {
-      themeMeta.setAttribute('content', theme === 'dark' ? '#141821' : '#e9eff6');
+      themeMeta.setAttribute('content', THEME_META_COLORS[theme] ?? '#e9eff6');
     }
   }, [theme]);
+
+  useEffect(() => {
+    setHapticsEnabled(hapticEnabled);
+    try {
+      localStorage.setItem(STORAGE_HAPTIC_KEY, String(hapticEnabled));
+    } catch {
+      // ignore
+    }
+  }, [hapticEnabled]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_PROFILE_KEY, JSON.stringify(profile));
+    } catch {
+      // ignore
+    }
+  }, [profile]);
+
+  // Subtle haptic / micro-bounce feedback on every button/switch tap.
+  useEffect(() => {
+    if (!hapticEnabled) return;
+    const handlePointerDown = (e: PointerEvent) => {
+      const target = e.target as Element | null;
+      const control = target?.closest('button, [role="switch"]') as HTMLElement | null;
+      if (control) triggerHaptic(true, control);
+    };
+    document.addEventListener('pointerdown', handlePointerDown, true);
+    return () => document.removeEventListener('pointerdown', handlePointerDown, true);
+  }, [hapticEnabled]);
 
   useEffect(() => {
     try {
@@ -449,9 +553,52 @@ export function App() {
       cloudHydratedRef.current = false;
       if (!nextUser) {
         setSyncStatus('local');
-      } else {
-        setSyncStatus(navigator.onLine ? 'syncing' : 'offline');
+        return;
       }
+      setSyncStatus(navigator.onLine ? 'syncing' : 'offline');
+
+      // Show the onboarding tutorial for brand-new accounts.
+      try {
+        const created = nextUser.metadata.creationTime
+          ? Date.parse(nextUser.metadata.creationTime)
+          : NaN;
+        const lastSignIn = nextUser.metadata.lastSignInTime
+          ? Date.parse(nextUser.metadata.lastSignInTime)
+          : NaN;
+        if (
+          Number.isFinite(created) &&
+          Number.isFinite(lastSignIn) &&
+          Math.abs(lastSignIn - created) < 60_000
+        ) {
+          localStorage.removeItem(STORAGE_ONBOARDING_KEY);
+          setTutorialOpen(true);
+        }
+      } catch {
+        // ignore
+      }
+
+      // Pre-fill empty profile fields from Firebase Auth.
+      setProfile((prev) => {
+        if (prev.username || prev.phone || prev.email) return prev;
+        const next = {
+          username: nextUser.displayName ?? '',
+          phone: nextUser.phoneNumber ?? '',
+          email: nextUser.email ?? '',
+        };
+        if (!next.username && !next.phone && !next.email) return prev;
+        return next;
+      });
+
+      // Load synced profile from Firestore (best effort, bounded timeout).
+      void fetchUserProfileFromCloud(nextUser.uid).then((cloudProfile) => {
+        if (!cloudProfile) return;
+        if (!cloudProfile.username && !cloudProfile.phone && !cloudProfile.email) return;
+        setProfile((prev) => ({
+          username: cloudProfile.username || prev.username,
+          phone: cloudProfile.phone || prev.phone,
+          email: cloudProfile.email || prev.email,
+        }));
+      });
     });
   }, []);
 
@@ -464,6 +611,7 @@ export function App() {
     lang,
     currency,
     soundEnabled,
+    hapticEnabled,
     dailyReminderEnabled,
     dailyReminderTime,
     paymentDetails,
@@ -477,6 +625,7 @@ export function App() {
     lang,
     currency,
     soundEnabled,
+    hapticEnabled,
     dailyReminderEnabled,
     dailyReminderTime,
     paymentDetails,
@@ -497,6 +646,10 @@ export function App() {
             typeof data.preferences.soundEnabled === 'boolean'
               ? data.preferences.soundEnabled
               : snap.soundEnabled,
+          hapticEnabled:
+            typeof data.preferences.hapticEnabled === 'boolean'
+              ? data.preferences.hapticEnabled
+              : snap.hapticEnabled,
           dailyReminderEnabled:
             typeof data.preferences.dailyReminderEnabled === 'boolean'
               ? data.preferences.dailyReminderEnabled
@@ -504,15 +657,13 @@ export function App() {
           dailyReminderTime:
             data.preferences.dailyReminderTime ?? snap.dailyReminderTime,
           paymentDetails: data.preferences.paymentDetails ?? snap.paymentDetails,
-          theme:
-            data.preferences.theme === 'dark' || data.preferences.theme === 'light'
-              ? data.preferences.theme
-              : snap.theme,
+          theme: normalizeThemeId(data.preferences.theme) ?? snap.theme,
         }
       : {
           lang: snap.lang,
           currency: snap.currency,
           soundEnabled: snap.soundEnabled,
+          hapticEnabled: snap.hapticEnabled,
           dailyReminderEnabled: snap.dailyReminderEnabled,
           dailyReminderTime: snap.dailyReminderTime,
           paymentDetails: snap.paymentDetails,
@@ -536,6 +687,7 @@ export function App() {
     setLang(nextPrefs.lang);
     setCurrency(nextPrefs.currency);
     setSoundEnabled(nextPrefs.soundEnabled);
+    setHapticEnabled(nextPrefs.hapticEnabled);
     setDailyReminderEnabled(nextPrefs.dailyReminderEnabled);
     setDailyReminderTime(nextPrefs.dailyReminderTime);
     setPaymentDetails(nextPrefs.paymentDetails);
@@ -560,7 +712,13 @@ export function App() {
 
       pushWorkspaceToCloud(uid, toPush)
         .then(() => {
-          if (activeUidRef.current === uid) {
+          // setDoc promises resolved — mark Synced immediately without waiting
+          // for the onSnapshot listener round-trip.
+          if (
+            activeUidRef.current === uid &&
+            cloudPushTimerRef.current === null &&
+            Object.keys(pendingCloudPushRef.current).length === 0
+          ) {
             setSyncStatus(navigator.onLine ? 'synced' : 'offline');
           }
         })
@@ -602,7 +760,7 @@ export function App() {
 
       setSyncStatus(navigator.onLine ? 'syncing' : 'offline');
       try {
-        await pushWorkspaceToCloud(uid, {
+        const pushPromise = pushWorkspaceToCloud(uid, {
           accounts: snap.accounts,
           transactions: snap.transactions,
           categories: snap.categories,
@@ -611,12 +769,18 @@ export function App() {
             lang: snap.lang,
             currency: snap.currency,
             soundEnabled: snap.soundEnabled,
+            hapticEnabled: snap.hapticEnabled,
             dailyReminderEnabled: snap.dailyReminderEnabled,
             dailyReminderTime: snap.dailyReminderTime,
             paymentDetails: snap.paymentDetails,
             theme: snap.theme,
           },
         });
+        // Never let the initial seed write hold the header on "Syncing".
+        await Promise.race([
+          pushPromise,
+          new Promise<void>((resolve) => window.setTimeout(resolve, 4000)),
+        ]);
         if (!cancelled) {
           setSyncStatus(navigator.onLine ? 'synced' : 'offline');
         }
@@ -652,14 +816,12 @@ export function App() {
           // authoritative data we already fetched from the server.
           if (data.fromCache) return;
 
+          // Never let listener metadata set "syncing": local writes resolve
+          // status via their own setDoc promise.
+          if (data.hasPendingWrites) return;
+
           applyCloudSnapshot(data);
-          if (!navigator.onLine) {
-            setSyncStatus('offline');
-          } else if (data.hasPendingWrites) {
-            setSyncStatus('syncing');
-          } else {
-            setSyncStatus('synced');
-          }
+          setSyncStatus(navigator.onLine ? 'synced' : 'offline');
         },
         () => {
           if (!cancelled) setSyncStatus('offline');
@@ -724,6 +886,7 @@ export function App() {
       lang,
       currency,
       soundEnabled,
+      hapticEnabled,
       dailyReminderEnabled,
       dailyReminderTime,
       paymentDetails,
@@ -737,6 +900,7 @@ export function App() {
     lang,
     currency,
     soundEnabled,
+    hapticEnabled,
     dailyReminderEnabled,
     dailyReminderTime,
     paymentDetails,
@@ -767,16 +931,305 @@ export function App() {
     return true;
   };
 
-  const handleResetDemo = () => {
-    setAccounts(SEED_ACCOUNTS);
-    setTransactions(SEED_TRANSACTIONS);
-    setCategories(SEED_CATEGORIES);
-    setSplitBills(SEED_SPLIT_BILLS);
-    setPaymentDetails(DEFAULT_PAYMENT_DETAILS);
+  const clearLocalWorkspaceStorage = () => {
+    try {
+      const keys: string[] = [];
+      for (let i = 0; i < localStorage.length; i += 1) {
+        const key = localStorage.key(i);
+        if (key && key.startsWith('suu-buu:')) keys.push(key);
+      }
+      keys.forEach((key) => localStorage.removeItem(key));
+    } catch {
+      // ignore
+    }
+  };
+
+  const persistLocalWorkspaceNow = () => {
+    try {
+      localStorage.setItem(STORAGE_ACCOUNTS_KEY, JSON.stringify(accounts));
+      localStorage.setItem(STORAGE_TRANSACTIONS_KEY, JSON.stringify(transactions));
+      localStorage.setItem(STORAGE_CATEGORIES_KEY, JSON.stringify(categories));
+      localStorage.setItem(STORAGE_SPLIT_BILLS_KEY, JSON.stringify(splitBills));
+      localStorage.setItem(STORAGE_PAYMENT_DETAILS_KEY, JSON.stringify(paymentDetails));
+      localStorage.setItem(STORAGE_LANG_KEY, lang);
+      localStorage.setItem(STORAGE_CURRENCY_KEY, currency);
+      localStorage.setItem(STORAGE_SOUND_KEY, String(soundEnabled));
+      localStorage.setItem(STORAGE_HAPTIC_KEY, String(hapticEnabled));
+      localStorage.setItem(STORAGE_THEME_KEY, theme);
+      localStorage.setItem(STORAGE_REMINDER_ENABLED_KEY, String(dailyReminderEnabled));
+      localStorage.setItem(STORAGE_REMINDER_TIME_KEY, dailyReminderTime);
+      localStorage.setItem(STORAGE_PROFILE_KEY, JSON.stringify(profile));
+    } catch {
+      // ignore
+    }
+  };
+
+  const currentPreferences = () => ({
+    lang,
+    currency,
+    soundEnabled,
+    hapticEnabled,
+    dailyReminderEnabled,
+    dailyReminderTime,
+    paymentDetails,
+    theme,
+  });
+
+  const handleManualSave = () => {
+    persistLocalWorkspaceNow();
+
+    const uid = activeUidRef.current;
+    if (uid && cloudHydratedRef.current) {
+      if (cloudPushTimerRef.current !== null) {
+        window.clearTimeout(cloudPushTimerRef.current);
+        cloudPushTimerRef.current = null;
+      }
+      const mergedPending = pendingCloudPushRef.current;
+      pendingCloudPushRef.current = {};
+      const payload: WorkspacePayload = {
+        accounts,
+        transactions,
+        categories,
+        splitBills,
+        preferences: currentPreferences(),
+        ...mergedPending,
+      };
+      setSyncStatus(navigator.onLine ? 'syncing' : 'offline');
+      void pushWorkspaceToCloud(uid, payload)
+        .then(() => {
+          if (activeUidRef.current === uid) {
+            setSyncStatus(navigator.onLine ? 'synced' : 'offline');
+          }
+        })
+        .catch(() => {
+          if (activeUidRef.current === uid) setSyncStatus('offline');
+        });
+    }
+
+    playSaveChime();
+    triggerHaptic(hapticEnabled);
+    showToast(t.savedToast);
+  };
+
+  const handleSaveProfile = (nextProfile: UserProfile) => {
+    setProfile(nextProfile);
+    try {
+      localStorage.setItem(STORAGE_PROFILE_KEY, JSON.stringify(nextProfile));
+    } catch {
+      // ignore
+    }
+    if (user) {
+      void pushUserProfileToCloud(user.uid, nextProfile);
+    }
+    playSaveChime();
+    triggerHaptic(hapticEnabled);
+    showToast(t.profileSavedToast);
+  };
+
+  const handleDownloadBackup = () => {
+    const backup = {
+      app: 'Pite San (ပိုက်ဆံ)',
+      version: '1.0.0',
+      exportedAt: new Date().toISOString(),
+      accounts,
+      transactions,
+      splitBills,
+      categories,
+      profile: {
+        ...profile,
+        email: profile.email || user?.email || '',
+      },
+      preferences: currentPreferences(),
+    };
+    const blob = new Blob([JSON.stringify(backup, null, 2)], {
+      type: 'application/json',
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `pite-san-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    playSaveChime();
+    triggerHaptic(hapticEnabled);
+    showToast(t.savedToast);
+  };
+
+  const resetToCleanDefaults = (options?: { clearStorage?: boolean }) => {
+    const cleanAccounts = SEED_ACCOUNTS;
+    const cleanCategories = SEED_CATEGORIES;
+    const cleanTransactions: Transaction[] = [];
+    const cleanSplitBills: SplitBill[] = [];
+    const cleanPaymentDetails = DEFAULT_PAYMENT_DETAILS;
+    const cleanProfile = EMPTY_PROFILE;
+
+    if (options?.clearStorage) {
+      clearLocalWorkspaceStorage();
+    }
+
+    if (cloudPushTimerRef.current !== null) {
+      window.clearTimeout(cloudPushTimerRef.current);
+      cloudPushTimerRef.current = null;
+    }
+    pendingCloudPushRef.current = {};
+
+    const cleanState: LocalWorkspaceState = {
+      accounts: cleanAccounts,
+      transactions: cleanTransactions,
+      categories: cleanCategories,
+      splitBills: cleanSplitBills,
+      lang: 'en',
+      currency: 'IDR',
+      soundEnabled: true,
+      hapticEnabled: true,
+      dailyReminderEnabled: true,
+      dailyReminderTime: '20:00',
+      paymentDetails: cleanPaymentDetails,
+      theme: 'alabaster',
+    };
+    lastSyncedFingerprintRef.current = workspaceFingerprints(cleanState);
+
+    setAccounts(cleanAccounts);
+    setTransactions(cleanTransactions);
+    setCategories(cleanCategories);
+    setSplitBills(cleanSplitBills);
+    setPaymentDetails(cleanPaymentDetails);
+    setLang('en');
+    setCurrency('IDR');
+    setSoundEnabled(true);
+    setHapticEnabled(true);
+    setDailyReminderEnabled(true);
+    setDailyReminderTime('20:00');
+    setTheme('alabaster');
+    setProfile(cleanProfile);
     setFilterTab('all');
     setSearchQuery('');
     setSelectedCalendarDate(null);
     setActiveMonth(new Date().toISOString().slice(0, 7));
+    setAudioEngineEnabled(true);
+    setHapticsEnabled(true);
+
+    return {
+      accounts: cleanAccounts,
+      transactions: cleanTransactions,
+      categories: cleanCategories,
+      splitBills: cleanSplitBills,
+      preferences: {
+        lang: 'en' as Language,
+        currency: 'IDR' as CurrencyCode,
+        soundEnabled: true,
+        hapticEnabled: true,
+        dailyReminderEnabled: true,
+        dailyReminderTime: '20:00',
+        paymentDetails: cleanPaymentDetails,
+        theme: 'alabaster' as ThemeId,
+      },
+    };
+  };
+
+  const handleFactoryReset = () => {
+    const uid = activeUidRef.current;
+    const cleanPayload = resetToCleanDefaults({ clearStorage: true });
+
+    if (uid && cloudHydratedRef.current) {
+      setSyncStatus(navigator.onLine ? 'syncing' : 'offline');
+      void (async () => {
+        await deleteUserCloudData(uid);
+        try {
+          await pushWorkspaceToCloud(uid, cleanPayload);
+          if (activeUidRef.current === uid) {
+            setSyncStatus(navigator.onLine ? 'synced' : 'offline');
+          }
+        } catch {
+          if (activeUidRef.current === uid) setSyncStatus('offline');
+        }
+      })();
+      if (user) {
+        void pushUserProfileToCloud(uid, EMPTY_PROFILE);
+      }
+    }
+    playSaveChime();
+    triggerHaptic(hapticEnabled);
+    showToast(t.savedToast);
+  };
+
+  const handleDeleteUserAccount = async (password?: string): Promise<DeleteAccountResult> => {
+    const currentUser = auth?.currentUser ?? null;
+    try {
+      if (currentUser) {
+        const hasPasswordProvider = currentUser.providerData.some(
+          (provider) => provider.providerId === 'password'
+        );
+        let reauthenticated = false;
+
+        if (password && hasPasswordProvider && currentUser.email) {
+          const credential = EmailAuthProvider.credential(currentUser.email, password);
+          await reauthenticateWithCredential(currentUser, credential);
+          reauthenticated = true;
+        }
+
+        // Firestore data must be removed while still authenticated.
+        await deleteUserCloudData(currentUser.uid);
+
+        try {
+          await deleteUser(currentUser);
+        } catch (err) {
+          const code = (err as { code?: string }).code;
+          if (code === 'auth/requires-recent-login' && !reauthenticated) {
+            if (hasPasswordProvider) {
+              return {
+                ok: false,
+                needsPassword: true,
+                error: t.deleteAccountReauthNote,
+              };
+            }
+            if (googleProvider) {
+              await reauthenticateWithPopup(currentUser, googleProvider);
+              await deleteUser(currentUser);
+            } else {
+              return {
+                ok: false,
+                error: 'Please sign out and sign in again before deleting your account.',
+              };
+            }
+          } else {
+            throw err;
+          }
+        }
+      }
+
+      resetToCleanDefaults({ clearStorage: true });
+      setTutorialOpen(false);
+      if (auth) {
+        await signOut(auth).catch(() => undefined);
+      }
+      clearLocalWorkspaceStorage();
+      triggerHaptic(hapticEnabled);
+      return { ok: true };
+    } catch (err) {
+      const code = (err as { code?: string }).code;
+      if (code === 'auth/requires-recent-login') {
+        return { ok: false, needsPassword: true, error: t.deleteAccountReauthNote };
+      }
+      if (code === 'auth/wrong-password' || code === 'auth/invalid-credential') {
+        return { ok: false, needsPassword: true, error: 'Incorrect password. Please try again.' };
+      }
+      return {
+        ok: false,
+        error: err instanceof Error ? err.message : 'Could not delete account.',
+      };
+    }
+  };
+
+  const closeTutorial = () => {
+    setTutorialOpen(false);
+    try {
+      localStorage.setItem(STORAGE_ONBOARDING_KEY, '1');
+    } catch {
+      // ignore
+    }
   };
 
   // Financial summaries
@@ -1474,10 +1927,7 @@ export function App() {
           onInstallPWA={() => {
             void handleInstallPWA();
           }}
-          onResetDemo={() => {
-            playPop();
-            handleResetDemo();
-          }}
+          onSave={handleManualSave}
           soundEnabled={soundEnabled}
           onToggleSound={() => {
             const next = !soundEnabled;
@@ -1488,12 +1938,19 @@ export function App() {
           theme={theme}
           onToggleTheme={() => {
             playClick();
-            setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+            setTheme((prev) => (prev === 'obsidian' ? 'alabaster' : 'obsidian'));
           }}
+          profileName={
+            profile.username || user?.displayName || profile.email || user?.email || ''
+          }
           notificationCount={activeNotificationCount}
           onOpenNotifications={() => {
             playClick();
             setNotifModalOpen(true);
+          }}
+          onOpenSettings={() => {
+            playClick();
+            setSettingsOpen(true);
           }}
           syncStatus={syncStatus}
           onOpenCloudSync={() => {
@@ -2154,8 +2611,67 @@ export function App() {
         t={t}
       />
 
+      <SettingsModal
+        isOpen={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        t={t}
+        user={user}
+        profile={profile}
+        onSaveProfile={handleSaveProfile}
+        soundEnabled={soundEnabled}
+        onToggleSound={() => {
+          const next = !soundEnabled;
+          setAudioEngineEnabled(next);
+          setSoundEnabled(next);
+          if (next) {
+            playClick();
+            triggerHaptic(hapticEnabled);
+          }
+        }}
+        hapticEnabled={hapticEnabled}
+        onToggleHaptic={() => {
+          const next = !hapticEnabled;
+          setHapticsEnabled(next);
+          setHapticEnabled(next);
+          if (next) {
+            triggerHaptic(true);
+            playClick();
+          }
+        }}
+        theme={theme}
+        onChangeTheme={(nextTheme) => {
+          playClick();
+          setTheme(nextTheme);
+        }}
+        onDownloadBackup={handleDownloadBackup}
+        onFactoryReset={handleFactoryReset}
+        onDeleteAccount={handleDeleteUserAccount}
+        onOpenTutorial={() => {
+          setSettingsOpen(false);
+          setTutorialOpen(true);
+        }}
+      />
+
+      <OnboardingTutorial isOpen={tutorialOpen} onClose={closeTutorial} t={t} />
+
       <InstallAppBanner promptEvent={deferredPrompt} onInstall={handleInstallPWA} t={t} />
       <CelebrationBurst trigger={celebration.trigger} tone={celebration.tone} />
+
+      <AnimatePresence>
+        {toastMessage && (
+          <motion.div
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 10 }}
+            transition={{ duration: 0.2 }}
+            className="fixed inset-x-0 bottom-6 z-[70] flex justify-center pointer-events-none px-4"
+          >
+            <div className="neu-btn-primary px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold flex items-center gap-2 shadow-lg">
+              <span>{toastMessage}</span>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

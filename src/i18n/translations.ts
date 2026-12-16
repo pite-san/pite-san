@@ -274,6 +274,75 @@ export interface Translations {
   logTodayExpenseBtn: string;
   viewBillBtn: string;
   peopleOwePrefix: string;
+
+  // Phase 5: Settings, Tutorial, Save & Themes
+  saveAction: string;
+  savedToast: string;
+  settingsTitle: string;
+  settingsSubtitle: string;
+  settingsButton: string;
+  profileSectionTitle: string;
+  profileSectionSubtitle: string;
+  usernameLabel: string;
+  usernamePlaceholder: string;
+  phoneNumberLabel: string;
+  phoneNumberPlaceholder: string;
+  emailAddressLabel: string;
+  emailAddressPlaceholder: string;
+  saveProfileBtn: string;
+  profileSavedToast: string;
+  preferencesSectionTitle: string;
+  soundEffectsLabel: string;
+  soundEffectsDesc: string;
+  hapticFeedbackLabel: string;
+  hapticFeedbackDesc: string;
+  themeSectionTitle: string;
+  themeSectionSubtitle: string;
+  themeAlabaster: string;
+  themeAlabasterDesc: string;
+  themeObsidian: string;
+  themeObsidianDesc: string;
+  themeKyatGold: string;
+  themeKyatGoldDesc: string;
+  themeMintFrost: string;
+  themeMintFrostDesc: string;
+  dataSectionTitle: string;
+  dataSectionSubtitle: string;
+  downloadOfflineData: string;
+  downloadOfflineDataDesc: string;
+  resetFactoryTitle: string;
+  resetFactoryDesc: string;
+  resetFactoryBtn: string;
+  resetFactoryStep1: string;
+  resetFactoryStep2: string;
+  resetFactoryConfirmBtn: string;
+  deleteAccountTitle: string;
+  deleteAccountDesc: string;
+  deleteAccountBtn: string;
+  deleteAccountConfirmPrompt: string;
+  deleteAccountConfirmBtn: string;
+  deleteAccountPasswordLabel: string;
+  deleteAccountPasswordPlaceholder: string;
+  deleteAccountReauthNote: string;
+  deleteAccountFinalWarning: string;
+  reopenTutorialBtn: string;
+  reopenTutorialDesc: string;
+  developerFooter: string;
+  versionLabel: string;
+  tutorialSkip: string;
+  tutorialNext: string;
+  tutorialGetStarted: string;
+  tutorialWelcomeTitle: string;
+  tutorialStep1Title: string;
+  tutorialStep1Desc: string;
+  tutorialStep2Title: string;
+  tutorialStep2Desc: string;
+  tutorialStep3Title: string;
+  tutorialStep3Desc: string;
+  tutorialStep4Title: string;
+  tutorialStep4Desc: string;
+  profileBadgeLabel: string;
+  guestLabel: string;
 }
 
 export const TRANSLATIONS: Record<Language, Translations> = {
@@ -584,6 +653,73 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     logTodayExpenseBtn: 'Log Today’s Entry',
     viewBillBtn: 'Open Bill',
     peopleOwePrefix: 'unpaid',
+    saveAction: 'Save',
+    savedToast: 'Saved!',
+    settingsTitle: 'Settings',
+    settingsSubtitle: 'Profile, theme, sound, backups and account management.',
+    settingsButton: 'Settings',
+    profileSectionTitle: 'User Profile',
+    profileSectionSubtitle: 'Shown in the header and synced to your cloud profile.',
+    usernameLabel: 'Username',
+    usernamePlaceholder: 'e.g. Peter Kyaw',
+    phoneNumberLabel: 'Phone Number',
+    phoneNumberPlaceholder: 'e.g. +95 9 123 456 789',
+    emailAddressLabel: 'Email',
+    emailAddressPlaceholder: 'you@example.com',
+    saveProfileBtn: 'Save Profile',
+    profileSavedToast: 'Profile saved!',
+    preferencesSectionTitle: 'Sound, Haptics & Theme',
+    soundEffectsLabel: 'Sound Effects',
+    soundEffectsDesc: 'Play gentle Web Audio UI sounds and chimes.',
+    hapticFeedbackLabel: 'Haptic Feedback',
+    hapticFeedbackDesc: 'Subtle vibration on taps, saves and switches.',
+    themeSectionTitle: 'Theme',
+    themeSectionSubtitle: 'Choose a palette and typography pairing.',
+    themeAlabaster: 'Alabaster & Sage',
+    themeAlabasterDesc: 'Clean warm alabaster/slate neumorphism · Inter',
+    themeObsidian: 'Midnight Obsidian',
+    themeObsidianDesc: 'Deep dark glassmorphism · geometric sans',
+    themeKyatGold: 'Warm Kyat Gold',
+    themeKyatGoldDesc: 'Soft cream-sand with gold/teal accents · humanist',
+    themeMintFrost: 'Mint Frost',
+    themeMintFrostDesc: 'Cool pastel mint-ice glass with emerald · mono numbers',
+    dataSectionTitle: 'Data & Account Management',
+    dataSectionSubtitle: 'Backups, factory reset and permanent account deletion.',
+    downloadOfflineData: 'Download Offline Data',
+    downloadOfflineDataDesc: 'Export a complete timestamped JSON backup of accounts, transactions, split bills, categories and profile settings.',
+    resetFactoryTitle: 'Reset Whole Format (Factory Reset)',
+    resetFactoryDesc: 'Wipes all local data and Firestore user data back to a clean default workspace.',
+    resetFactoryBtn: 'Reset Whole Format',
+    resetFactoryStep1: 'Are you sure you want to wipe everything?',
+    resetFactoryStep2: 'Final confirmation — this cannot be undone.',
+    resetFactoryConfirmBtn: 'Yes, Reset Everything',
+    deleteAccountTitle: 'Delete Account',
+    deleteAccountDesc: 'Permanently deletes your Firestore data and Firebase Authentication account, then signs you out.',
+    deleteAccountBtn: 'Delete Account',
+    deleteAccountConfirmPrompt: 'Delete your account and all cloud data permanently?',
+    deleteAccountConfirmBtn: 'Confirm Delete Account',
+    deleteAccountPasswordLabel: 'Confirm your password',
+    deleteAccountPasswordPlaceholder: 'Enter password to re-authenticate',
+    deleteAccountReauthNote: 'For security, Firebase may ask you to re-authenticate before deleting your account.',
+    deleteAccountFinalWarning: 'This will permanently erase all data. This action cannot be undone.',
+    reopenTutorialBtn: 'Re-open Welcome Tutorial',
+    reopenTutorialDesc: 'Take the 4-step tour of Pite San anytime.',
+    developerFooter: 'Developed by Peter Kyaw for community use',
+    versionLabel: 'Version',
+    tutorialSkip: 'Skip',
+    tutorialNext: 'Next',
+    tutorialGetStarted: 'Get Started',
+    tutorialWelcomeTitle: 'Welcome to Pite San',
+    tutorialStep1Title: 'Accounts & Partner Tracking',
+    tutorialStep1Desc: 'Add Cash, Bank, e-wallets, or a Partner/Person account to track shared balances.',
+    tutorialStep2Title: 'Daily Log & Calendar',
+    tutorialStep2Desc: 'Record income/expenses in any currency and view daily spending on the calendar.',
+    tutorialStep3Title: 'Split Bills & WhatsApp Photo Receipts',
+    tutorialStep3Desc: 'Split bills or export date-range statements as clean PNG photos to share on WhatsApp.',
+    tutorialStep4Title: 'Cloud Sync & Backup',
+    tutorialStep4Desc: 'Your data syncs automatically across devices—and you can export offline backups anytime in Settings.',
+    profileBadgeLabel: 'Profile',
+    guestLabel: 'Guest User',
   },
   my: {
     appName: 'Pite San (ပိုက်ဆံ)',
@@ -892,5 +1028,72 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     logTodayExpenseBtn: 'ယနေ့စာရင်း သွင်းရန်',
     viewBillBtn: 'ဘေလ်ကြည့်ရန်',
     peopleOwePrefix: 'မပေးရသေး',
+    saveAction: 'သိမ်းဆည်း',
+    savedToast: 'သိမ်းဆည်းပြီး!',
+    settingsTitle: 'ဆက်တင်များ',
+    settingsSubtitle: 'ပရိုဖိုင်၊ အပြင်အဆင်၊ အသံ၊ အရန်သိမ်းဆည်းမှုနှင့် အကောင့်စီမံခန့်ခွဲမှု။',
+    settingsButton: 'ဆက်တင်များ',
+    profileSectionTitle: 'အသုံးပြုသူ ပရိုဖိုင်',
+    profileSectionSubtitle: 'ခေါင်းစီးတွင် ပြသပြီး သင့် cloud ပရိုဖိုင်သို့ ချိတ်ဆက်ထားသည်။',
+    usernameLabel: 'အသုံးပြုသူအမည်',
+    usernamePlaceholder: 'ဥပမာ - Peter Kyaw',
+    phoneNumberLabel: 'ဖုန်းနံပါတ်',
+    phoneNumberPlaceholder: 'ဥပမာ - +95 9 123 456 789',
+    emailAddressLabel: 'အီးမေးလ်',
+    emailAddressPlaceholder: 'you@example.com',
+    saveProfileBtn: 'ပရိုဖိုင် သိမ်းရန်',
+    profileSavedToast: 'ပရိုဖိုင် သိမ်းဆည်းပြီး!',
+    preferencesSectionTitle: 'အသံ၊ တုန်ခါမှုနှင့် အပြင်အဆင်',
+    soundEffectsLabel: 'အသံသက်ရောက်မှုများ',
+    soundEffectsDesc: 'Web Audio UI အသံများနှင့် ချိုင်းသံများကို ဖွင့်ထားမည်။',
+    hapticFeedbackLabel: 'တုန်ခါမှု တုံ့ပြန်ချက်',
+    hapticFeedbackDesc: 'နှိပ်ခြင်း၊ သိမ်းဆည်းခြင်းနှင့် ပြောင်းလဲခြင်းများတွင် အနည်းငယ် တုန်ခါမည်။',
+    themeSectionTitle: 'အပြင်အဆင်',
+    themeSectionSubtitle: 'အရောင်နှင့် စာလုံးပုံစံ တွဲဖက်မှုကို ရွေးပါ။',
+    themeAlabaster: 'Alabaster & Sage',
+    themeAlabasterDesc: 'နွေးထွေးသော alabaster/slate neumorphism · Inter',
+    themeObsidian: 'Midnight Obsidian',
+    themeObsidianDesc: 'နက်မှောင်သော glassmorphism · ဂျီဩမေတြီ sans',
+    themeKyatGold: 'Warm Kyat Gold',
+    themeKyatGoldDesc: 'နွေးထွေးသော နို့ရောင် သဲဖြူနှင့် ရွှေစိမ်းပြာ · humanist',
+    themeMintFrost: 'Mint Frost',
+    themeMintFrostDesc: 'အေးမြသော pastel မက်တာမှန်နှင့် မြစိမ်းရောင် · mono ဂဏန်း',
+    dataSectionTitle: 'ဒေတာနှင့် အကောင့် စီမံခန့်ခွဲမှု',
+    dataSectionSubtitle: 'အရန်သိမ်းဆည်းခြင်း၊ စက်ရုံမူလပြန်ထားခြင်းနှင့် အကောင့်အပြီးတိုင်ဖျက်ခြင်း။',
+    downloadOfflineData: 'အော့ဖ်လိုင်းဒေတာ ဆွဲချရန်',
+    downloadOfflineDataDesc: 'စာရင်းများ၊ ငွေစာရင်းမှတ်တမ်းများ၊ ဘေလ်ခွဲများ၊ အမျိုးအစားများနှင့် ပရိုဖိုင်ဆက်တင်များ ပါဝင်သော JSON အရန်ဖိုင်ကို ရက်စွဲပါ ဆွဲချပါ။',
+    resetFactoryTitle: 'စုစုပေါင်းပုံစံ ပြန်လည်သတ်မှတ်ရန် (Factory Reset)',
+    resetFactoryDesc: 'စက်အတွင်းဒေတာနှင့် Firestore ဒေတာအားလုံးကို ရှင်းလင်းပြီး မူလအတိုင်း ပြန်ထားမည်။',
+    resetFactoryBtn: 'စုစုပေါင်းပုံစံ ပြန်ထားရန်',
+    resetFactoryStep1: 'အားလုံးကို ဖျက်ရန် သေချာပါသလား?',
+    resetFactoryStep2: 'နောက်ဆုံးအတည်ပြုချက် — ၎င်းကို ပြန်လည်ရယူ၍ မရနိုင်ပါ။',
+    resetFactoryConfirmBtn: 'ဟုတ်ကဲ့၊ အားလုံးပြန်ထားပါ',
+    deleteAccountTitle: 'အကောင့်ဖျက်ရန်',
+    deleteAccountDesc: 'သင့် Firestore ဒေတာနှင့် Firebase Authentication အကောင့်ကို အပြီးတိုင်ဖျက်ပြီး အကောင့်ထွက်ပေးမည်။',
+    deleteAccountBtn: 'အကောင့်ဖျက်ရန်',
+    deleteAccountConfirmPrompt: 'အကောင့်နှင့် cloud ဒေတာအားလုံးကို အပြီးတိုင်ဖျက်မည်လား?',
+    deleteAccountConfirmBtn: 'အကောင့်ဖျက်ရန် အတည်ပြုပါ',
+    deleteAccountPasswordLabel: 'စကားဝှက် အတည်ပြုပါ',
+    deleteAccountPasswordPlaceholder: 'အတည်ပြုရန် စကားဝှက်ထည့်ပါ',
+    deleteAccountReauthNote: 'လုံခြုံရေးအတွက် အကောင့်မဖျက်မီ Firebase မှ ပြန်လည်အတည်ပြုရန် တောင်းဆိုနိုင်ပါသည်။',
+    deleteAccountFinalWarning: 'ဤလုပ်ဆောင်ချက်သည် ဒေတာအားလုံးကို အပြီးတိုင်ဖျက်မည်ဖြစ်၍ ပြန်လည်ရယူ၍ မရနိုင်ပါ။',
+    reopenTutorialBtn: 'နောက်ထပ် လမ်းညွှန်ပြသရန်',
+    reopenTutorialDesc: 'Pite San ၏ ၄ ဆင့်လမ်းညွှန်ကို အချိန်မရွေး ပြန်ကြည့်ပါ။',
+    developerFooter: 'Developed by Peter Kyaw for community use',
+    versionLabel: 'ဗားရှင်း',
+    tutorialSkip: 'ကျော်ရန်',
+    tutorialNext: 'ရှေ့သို့',
+    tutorialGetStarted: 'စတင်ရန်',
+    tutorialWelcomeTitle: 'Pite San မှ ကြိုဆိုပါသည်',
+    tutorialStep1Title: 'စာရင်းများနှင့် မိတ်ဖက်ခြေရာခံခြင်း',
+    tutorialStep1Desc: 'ငွေသား၊ ဘဏ်၊ e-wallet သို့မဟုတ် မိတ်ဖက်/လူတစ်ဦးချင်း စာရင်းကို ထည့်ပြီး မျှဝေငွေလက်ကျန်များကို ခြေရာခံပါ။',
+    tutorialStep2Title: 'နေ့စဉ်မှတ်တမ်းနှင့် ပြက္ခဒိန်',
+    tutorialStep2Desc: 'ငွေကြေးမည်သည့်အမျိုးအစားမဆို ဝင်ငွေ/အသုံးစရိတ် မှတ်တမ်းတင်ပြီး ပြက္ခဒိန်တွင် နေ့စဉ်အသုံးစရိတ်ကို ကြည့်ပါ။',
+    tutorialStep3Title: 'ဘေလ်ခွဲခြင်းနှင့် WhatsApp ဓာတ်ပုံဖြတ်ပိုင်း',
+    tutorialStep3Desc: 'ဘေလ်ခွဲပါ သို့မဟုတ် ရက်စွဲအပိုင်းအခြားအလိုက် ငွေစာရင်းကို PNG ပုံအဖြစ် ထုတ်ပြီး WhatsApp တွင် မျှဝေပါ။',
+    tutorialStep4Title: 'Cloud Sync နှင့် အရန်သိမ်းဆည်းခြင်း',
+    tutorialStep4Desc: 'သင့်ဒေတာသည် စက်များကြား အလိုအလျောက် ချိတ်ဆက်ပြီး ဆက်တင်များတွင် အော့ဖ်လိုင်းအရန်ကို အချိန်မရွေး ထုတ်ယူနိုင်ပါသည်။',
+    profileBadgeLabel: 'ပရိုဖိုင်',
+    guestLabel: 'ဧည့်သည်အသုံးပြုသူ',
   },
 };

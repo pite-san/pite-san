@@ -319,3 +319,258 @@ html.dark .from-indigo-50\/90 {
 html.dark .from-slate-100\/90 {
   background-image: linear-gradient(135deg, rgba(148, 163, 184, 0.24), rgba(100, 116, 139, 0.1));
 }
+
+/* ============================================================
+   Theme System — 4 distinct themes via [data-theme]
+   ============================================================ */
+
+/* Haptic micro-bounce fallback for iOS Safari */
+@keyframes suu-haptic-bounce {
+  0% { transform: scale(1); }
+  40% { transform: scale(0.992); }
+  100% { transform: scale(1); }
+}
+
+.suu-haptic-bounce {
+  animation: suu-haptic-bounce 160ms ease;
+}
+
+/* 1. Alabaster & Sage (Default) */
+html[data-theme="alabaster"] body,
+html:not([data-theme]) body {
+  background-color: #e9eff6;
+  color: #1e293b;
+  font-family: "Inter", "Noto Sans Myanmar", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+html[data-theme="alabaster"] .suu-ambient-bg {
+  background:
+    radial-gradient(circle at 12% 14%, rgba(198, 220, 205, 0.42) 0%, transparent 42%),
+    radial-gradient(circle at 86% 18%, rgba(203, 213, 225, 0.4) 0%, transparent 44%),
+    radial-gradient(circle at 74% 82%, rgba(203, 222, 208, 0.34) 0%, transparent 46%),
+    linear-gradient(155deg, #f1f4f4 0%, #e7edf1 52%, #eef2f0 100%);
+}
+
+html[data-theme="alabaster"] .neu-btn-primary {
+  background: linear-gradient(145deg, #6d8f7d, #52705f);
+  box-shadow:
+    6px 8px 16px rgba(82, 112, 95, 0.3),
+    -4px -4px 12px rgba(255, 255, 255, 0.8);
+}
+
+html[data-theme="alabaster"] .neu-btn-primary:hover {
+  background: linear-gradient(145deg, #779b88, #5a7b68);
+}
+
+/* 2. Midnight Obsidian (Dark glassmorphism) */
+html[data-theme="obsidian"] body {
+  font-family: "Sora", "Inter", "Noto Sans Myanmar", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background-color: #141821;
+  color: #e6ebf5;
+}
+
+html[data-theme="obsidian"] .suu-ambient-bg {
+  background:
+    radial-gradient(circle at 12% 14%, rgba(56, 189, 248, 0.12) 0%, transparent 42%),
+    radial-gradient(circle at 86% 18%, rgba(129, 140, 248, 0.12) 0%, transparent 44%),
+    radial-gradient(circle at 74% 82%, rgba(52, 211, 153, 0.09) 0%, transparent 46%),
+    linear-gradient(155deg, #141821 0%, #1c212e 52%, #12161f 100%);
+}
+
+html[data-theme="obsidian"] .glass-neu {
+  background: linear-gradient(145deg, rgba(28, 33, 46, 0.82), rgba(20, 24, 33, 0.68));
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.075);
+}
+
+html[data-theme="obsidian"] .glass-neu-elevated {
+  background: linear-gradient(150deg, rgba(33, 40, 56, 0.94), rgba(20, 24, 33, 0.88));
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+/* 3. Warm Kyat Gold */
+html[data-theme="kyat-gold"] body {
+  background-color: #faf6ee;
+  color: #3f3524;
+  font-family: "Nunito", "Noto Sans Myanmar", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+html[data-theme="kyat-gold"] .suu-ambient-bg {
+  background:
+    radial-gradient(circle at 12% 14%, rgba(234, 179, 8, 0.16) 0%, transparent 42%),
+    radial-gradient(circle at 86% 18%, rgba(88, 139, 155, 0.16) 0%, transparent 44%),
+    radial-gradient(circle at 74% 82%, rgba(234, 179, 8, 0.1) 0%, transparent 46%),
+    linear-gradient(155deg, #faf6ee 0%, #f5eedf 52%, #f8f2e6 100%);
+}
+
+html[data-theme="kyat-gold"] .glass-neu {
+  background: linear-gradient(145deg, rgba(255, 252, 245, 0.86), rgba(246, 238, 223, 0.62));
+  border: 1px solid rgba(255, 250, 238, 0.9);
+  box-shadow:
+    10px 12px 26px rgba(190, 170, 130, 0.32),
+    -8px -8px 20px rgba(255, 255, 255, 0.9);
+}
+
+html[data-theme="kyat-gold"] .glass-neu-elevated {
+  background: linear-gradient(150deg, rgba(255, 253, 248, 0.94), rgba(248, 241, 228, 0.84));
+  border: 1px solid rgba(255, 251, 242, 0.95);
+  box-shadow:
+    16px 18px 36px rgba(176, 154, 112, 0.34),
+    -10px -10px 26px rgba(255, 255, 255, 0.95);
+}
+
+html[data-theme="kyat-gold"] .neu-btn {
+  background: linear-gradient(145deg, #fffdf8, #f2e8d7);
+  border: 1px solid rgba(255, 252, 244, 0.9);
+  box-shadow:
+    5px 5px 12px rgba(190, 170, 130, 0.38),
+    -5px -5px 12px rgba(255, 255, 255, 0.95);
+}
+
+html[data-theme="kyat-gold"] .neu-btn:hover {
+  background: linear-gradient(145deg, #fffefa, #f5ecdc);
+}
+
+html[data-theme="kyat-gold"] .neu-btn-primary {
+  background: linear-gradient(145deg, #588b9b, #44707e);
+  border: 1px solid rgba(255, 250, 220, 0.45);
+  color: #fffdf5;
+  box-shadow:
+    6px 8px 16px rgba(68, 112, 126, 0.3),
+    -4px -4px 12px rgba(255, 255, 255, 0.85);
+}
+
+html[data-theme="kyat-gold"] .neu-btn-primary:hover {
+  background: linear-gradient(145deg, #6196a6, #4a7886);
+}
+
+html[data-theme="kyat-gold"] .neu-inset {
+  background: linear-gradient(145deg, #f1e7d6, #faf3e7);
+  border: 1px solid rgba(255, 252, 244, 0.7);
+  box-shadow:
+    inset 4px 4px 9px rgba(190, 172, 136, 0.36),
+    inset -4px -4px 9px rgba(255, 255, 255, 0.9);
+}
+
+html[data-theme="kyat-gold"] .neu-icon-well {
+  background: linear-gradient(145deg, rgba(255, 253, 247, 0.9), rgba(244, 234, 216, 0.85));
+  border: 1px solid rgba(255, 251, 240, 0.9);
+}
+
+html[data-theme="kyat-gold"] input,
+html[data-theme="kyat-gold"] select,
+html[data-theme="kyat-gold"] textarea {
+  color: #3f3524;
+}
+
+html[data-theme="kyat-gold"] input::placeholder,
+html[data-theme="kyat-gold"] textarea::placeholder {
+  color: #a3937a;
+}
+
+html[data-theme="kyat-gold"] .text-slate-800 { color: #3f3524; }
+html[data-theme="kyat-gold"] .text-slate-900 { color: #2f2618; }
+html[data-theme="kyat-gold"] .text-slate-700 { color: #524634; }
+html[data-theme="kyat-gold"] .text-slate-600 { color: #6b5d47; }
+html[data-theme="kyat-gold"] .text-slate-500 { color: #8b7a60; }
+html[data-theme="kyat-gold"] .text-slate-400 { color: #a99a82; }
+
+/* 4. Mint Frost */
+html[data-theme="mint-frost"] body {
+  background-color: #eef7f4;
+  color: #12332d;
+  font-family: "Inter", "Noto Sans Myanmar", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+html[data-theme="mint-frost"] .suu-ambient-bg {
+  background:
+    radial-gradient(circle at 12% 14%, rgba(167, 243, 208, 0.4) 0%, transparent 42%),
+    radial-gradient(circle at 86% 18%, rgba(153, 246, 228, 0.36) 0%, transparent 44%),
+    radial-gradient(circle at 74% 82%, rgba(110, 231, 183, 0.28) 0%, transparent 46%),
+    linear-gradient(155deg, #f1faf7 0%, #e6f3ee 52%, #edf7f3 100%);
+}
+
+html[data-theme="mint-frost"] .glass-neu {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.74), rgba(226, 243, 237, 0.5));
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.82);
+  box-shadow:
+    10px 12px 26px rgba(142, 181, 168, 0.32),
+    -8px -8px 20px rgba(255, 255, 255, 0.9);
+}
+
+html[data-theme="mint-frost"] .glass-neu-elevated {
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.88), rgba(228, 245, 239, 0.72));
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow:
+    16px 18px 36px rgba(130, 170, 156, 0.34),
+    -10px -10px 26px rgba(255, 255, 255, 0.95);
+}
+
+html[data-theme="mint-frost"] .neu-btn {
+  background: linear-gradient(145deg, #f7fdfb, #e0f0ea);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow:
+    5px 5px 12px rgba(142, 181, 168, 0.4),
+    -5px -5px 12px rgba(255, 255, 255, 0.95);
+}
+
+html[data-theme="mint-frost"] .neu-btn:hover {
+  background: linear-gradient(145deg, #fbfffe, #e6f5f0);
+}
+
+html[data-theme="mint-frost"] .neu-btn-primary {
+  background: linear-gradient(145deg, #10b981, #047857);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  color: #f0fdf9;
+  box-shadow:
+    6px 8px 16px rgba(4, 120, 87, 0.28),
+    -4px -4px 12px rgba(255, 255, 255, 0.85);
+}
+
+html[data-theme="mint-frost"] .neu-btn-primary:hover {
+  background: linear-gradient(145deg, #14c793, #058a64);
+}
+
+html[data-theme="mint-frost"] .neu-inset {
+  background: linear-gradient(145deg, #dcece6, #eef8f4);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  box-shadow:
+    inset 4px 4px 9px rgba(140, 178, 165, 0.36),
+    inset -4px -4px 9px rgba(255, 255, 255, 0.9);
+}
+
+html[data-theme="mint-frost"] .neu-icon-well {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.86), rgba(222, 242, 235, 0.82));
+  border: 1px solid rgba(255, 255, 255, 0.86);
+}
+
+html[data-theme="mint-frost"] input,
+html[data-theme="mint-frost"] select,
+html[data-theme="mint-frost"] textarea {
+  color: #12332d;
+}
+
+html[data-theme="mint-frost"] input::placeholder,
+html[data-theme="mint-frost"] textarea::placeholder {
+  color: #7ba39a;
+}
+
+html[data-theme="mint-frost"] .text-slate-900 { color: #0f2f29; }
+html[data-theme="mint-frost"] .text-slate-800 { color: #143a33; }
+html[data-theme="mint-frost"] .text-slate-700 { color: #1f4d45; }
+html[data-theme="mint-frost"] .text-slate-600 { color: #386860; }
+html[data-theme="mint-frost"] .text-slate-500 { color: #5a8a81; }
+html[data-theme="mint-frost"] .text-slate-400 { color: #84aca3; }
+
+html[data-theme="mint-frost"] .tabular-nums {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}

@@ -14,7 +14,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Noto+Sans+Myanmar:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@400;500;600;700&family=Nunito:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
     <title>Pite San (ပိုက်ဆံ) — Personal &amp; Partner Finance</title>
@@ -22,10 +22,14 @@
       (function () {
         try {
           var stored = localStorage.getItem('suu-buu:theme:v1');
-          var dark =
-            stored === 'dark' ||
-            (!stored && window.matchMedia('(prefers-color-scheme: dark)').matches);
-          if (dark) document.documentElement.classList.add('dark');
+          var theme = stored === 'dark' || stored === 'obsidian'
+            ? 'obsidian'
+            : stored === 'kyat-gold' || stored === 'mint-frost'
+            ? stored
+            : 'alabaster';
+          if (stored === 'light') theme = 'alabaster';
+          document.documentElement.dataset.theme = theme;
+          if (theme === 'obsidian') document.documentElement.classList.add('dark');
         } catch (e) {}
       })();
     </script>

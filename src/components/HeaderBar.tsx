@@ -9,12 +9,14 @@ import {
   Download,
   Loader2,
   Moon,
-  RotateCcw,
+  Save,
+  Settings,
   Sun,
+  User,
   Volume2,
   VolumeX,
 } from 'lucide-react';
-import { CurrencyCode, Language } from '../types/finance';
+import { CurrencyCode, Language, ThemeId } from '../types/finance';
 import { CURRENCIES, CURRENCY_LIST } from '../utils/currency';
 import { Translations } from '../i18n/translations';
 
@@ -25,13 +27,15 @@ interface HeaderBarProps {
   onChangeCurrency: (currency: CurrencyCode) => void;
   canInstallPWA: boolean;
   onInstallPWA: () => void;
-  onResetDemo: () => void;
+  onSave: () => void;
   soundEnabled: boolean;
   onToggleSound: () => void;
-  theme: 'light' | 'dark';
+  theme: ThemeId;
   onToggleTheme: () => void;
+  profileName: string;
   notificationCount: number;
   onOpenNotifications: () => void;
+  onOpenSettings: () => void;
   syncStatus: 'local' | 'syncing' | 'synced' | 'offline';
   onOpenCloudSync: () => void;
   t: Translations;
@@ -44,20 +48,24 @@ export function HeaderBar({
   onChangeCurrency,
   canInstallPWA,
   onInstallPWA,
-  onResetDemo,
+  onSave,
   soundEnabled,
   onToggleSound,
   theme,
   onToggleTheme,
+  profileName,
   notificationCount,
   onOpenNotifications,
+  onOpenSettings,
   syncStatus,
   onOpenCloudSync,
   t,
 }: HeaderBarProps) {
   const [currencyOpen, setCurrencyOpen] = useState(false);
-  const [confirmReset, setConfirmReset] = useState(false);
+  const [justSaved, setJustSaved] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const savedTimerRef = useRef<number | null>(null);
+  const isDarkTheme = theme === 'obsidian';
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -70,12 +78,19 @@ export function HeaderBar({
   }, []);
 
   useEffect(() => {
-    if (!confirmReset) return;
-    const timer = setTimeout(() => setConfirmReset(false), 3000);
-    return () => clearTimeout(timer);
-  }, [confirmReset]);
+    return () => {
+      if (savedTimerRef.current !== null) window.clearTimeout(savedTimerRef.current);
+    };
+  }, []);
 
   const activeCurrencyMeta = CURRENCIES[currency];
+
+  const handleSaveClick = () => {
+    onSave();
+    setJustSaved(true);
+    if (savedTimerRef.current !== null) window.clearTimeout(savedTimerRef.current);
+    savedTimerRef.current = window.setTimeout(() => setJustSaved(false), 1600);
+  };
 
   return (
     <header className="relative z-30 flex flex-wrap items-center justify-between gap-3 sm:gap-4 mb-6 sm:mb-8">
@@ -94,7 +109,7 @@ export function HeaderBar({
           />
         </motion.div>
         <div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-800">
               {t.appName}
             </h1>
@@ -103,10 +118,14 @@ export function HeaderBar({
             </span>
           </div>
           <p className="text-xs sm:text-sm text-slate-500">{t.appSubtitle}</p>
+          <div className="mt-1 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white/60 border border-white/80 text-slate-600 max-w-[220px]">
+            <User className="w-3 h-3 shrink-0" />
+            <span className="truncate">{profileName || t.guestLabel}</span>
+          </div>
         </div>
       </div>
 
-      {/* Controls: PWA Install, Language Toggle, Currency Selector, Reset */}
+      {/* Controls: PWA Install, Language Toggle, Currency Selector, Save, Settings */}
       <div className="flex flex-wrap items-center gap-2.5 ml-auto">
         {canInstallPWA && (
           <motion.button
@@ -265,34 +284,30 @@ export function HeaderBar({
         {/* Light / Dark Theme Toggle */}
         <motion.button
           whileHover={{ scale: 1.06 }}
-          whileTap={{ scale: 0.9, rotate: theme === 'light' ? -12 : 12 }}
+          whileTap={{ scale: 0.9, rotate: isDarkTheme ? -12 : 12 }}
           transition={{ type: 'spring', stiffness: 520, damping: 18 }}
           type="button"
           onClick={onToggleTheme}
-          title={theme === 'light' ? t.switchToDark : t.switchToLight}
-          aria-label={theme === 'light' ? t.switchToDark : t.switchToLight}
+          title={isDarkTheme ? t.switchToLight : t.switchToDark}
+          aria-label={isDarkTheme ? t.switchToLight : t.switchToDark}
           className={`neu-btn h-9 sm:h-10 px-3 rounded-2xl flex items-center gap-1.5 text-xs font-semibold cursor-pointer ${
-            theme === 'dark' ? 'text-amber-300' : 'text-slate-600'
+            isDarkTheme ? 'text-amber-300' : 'text-slate-600'
           }`}
         >
           <AnimatePresence mode="wait" initial={false}>
             <motion.span
-              key={theme}
+              key={isDarkTheme ? 'dark' : 'light'}
               initial={{ opacity: 0, rotate: -70, scale: 0.6 }}
               animate={{ opacity: 1, rotate: 0, scale: 1 }}
               exit={{ opacity: 0, rotate: 70, scale: 0.6 }}
               transition={{ type: 'spring', stiffness: 480, damping: 22 }}
               className="flex items-center"
             >
-              {theme === 'dark' ? (
-                <Sun className="w-4 h-4" />
-              ) : (
-                <Moon className="w-4 h-4" />
-              )}
+              {isDarkTheme ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </motion.span>
           </AnimatePresence>
           <span className="hidden lg:inline">
-            {theme === 'dark' ? t.themeDark : t.themeLight}
+            {isDarkTheme ? t.themeDark : t.themeLight}
           </span>
         </motion.button>
 
@@ -338,26 +353,40 @@ export function HeaderBar({
           )}
         </motion.button>
 
-        {/* Reset Demo Data */}
+        {/* Save (flush pending changes to local + cloud) */}
         <motion.button
           whileHover={{ scale: 1.04 }}
           whileTap={{ scale: 0.94 }}
           type="button"
-          title={t.resetDemo}
-          onClick={() => {
-            if (!confirmReset) {
-              setConfirmReset(true);
-            } else {
-              onResetDemo();
-              setConfirmReset(false);
-            }
-          }}
-          className={`neu-btn h-9 sm:h-10 px-3 rounded-2xl flex items-center gap-1.5 text-xs font-medium cursor-pointer ${
-            confirmReset ? 'text-rose-600' : 'text-slate-500'
+          title={t.saveAction}
+          aria-label={t.saveAction}
+          onClick={handleSaveClick}
+          className={`neu-btn h-9 sm:h-10 px-3 rounded-2xl flex items-center gap-1.5 text-xs font-semibold cursor-pointer ${
+            justSaved ? 'text-emerald-700' : 'text-slate-700'
           }`}
         >
-          <RotateCcw className="w-3.5 h-3.5" />
-          {confirmReset && <span>{t.resetDemo}?</span>}
+          {justSaved ? (
+            <Check className="w-3.5 h-3.5" />
+          ) : (
+            <Save className="w-3.5 h-3.5" />
+          )}
+          <span className={justSaved ? '' : 'hidden sm:inline'}>
+            {justSaved ? t.savedToast : t.saveAction}
+          </span>
+        </motion.button>
+
+        {/* Settings Gear */}
+        <motion.button
+          whileHover={{ scale: 1.05, rotate: 18 }}
+          whileTap={{ scale: 0.92 }}
+          transition={{ type: 'spring', stiffness: 480, damping: 20 }}
+          type="button"
+          onClick={onOpenSettings}
+          title={t.settingsTitle}
+          aria-label={t.settingsTitle}
+          className="neu-btn w-9 h-9 sm:w-10 sm:h-10 rounded-2xl flex items-center justify-center text-slate-700 cursor-pointer"
+        >
+          <Settings className="w-4 h-4" />
         </motion.button>
       </div>
     </header>

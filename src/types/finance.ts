@@ -2,6 +2,14 @@ export type Language = 'en' | 'my';
 
 export type CurrencyCode = 'IDR' | 'MMK' | 'USD' | 'EUR' | 'THB';
 
+export type ThemeId = 'alabaster' | 'obsidian' | 'kyat-gold' | 'mint-frost';
+
+export interface UserProfile {
+  username: string;
+  phone: string;
+  email: string;
+}
+
 export type AccountKind = 'standard' | 'partner';
 
 export type AccountCategory = 'cash' | 'bank' | 'ewallet' | 'savings' | 'partner';
