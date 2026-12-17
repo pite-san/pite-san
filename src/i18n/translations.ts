@@ -435,6 +435,10 @@ export interface Translations {
   updateAvailableTitle: string;
   updateAvailableDesc: string;
   refreshNowBtn: string;
+  errorBoundaryTitle: string;
+  errorBoundaryMessage: string;
+  errorBoundaryRetry: string;
+  errorBoundaryReload: string;
 }
 
 export const TRANSLATIONS: Record<Language, Translations> = {
@@ -904,6 +908,11 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     updateAvailableTitle: 'Update Available',
     updateAvailableDesc: 'A new version of Pite San is ready.',
     refreshNowBtn: 'Refresh',
+    errorBoundaryTitle: 'Something went wrong',
+    errorBoundaryMessage:
+      'Pite San hit an unexpected error. Your data is still saved on this device — try again or reload the app.',
+    errorBoundaryRetry: 'Try again',
+    errorBoundaryReload: 'Reload app',
   },
   my: {
     appName: 'Pite San (ပိုက်ဆံ)',
@@ -1372,5 +1381,10 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     updateAvailableTitle: 'ဗားရှင်းအသစ် ရရှိနိုင်ပါပြီ',
     updateAvailableDesc: 'Pite San ဗားရှင်းအသစ် အသင့်ဖြစ်နေပါပြီ။',
     refreshNowBtn: 'ပြန်လည်စတင်ရန်',
+    errorBoundaryTitle: 'တစ်ခုခု မှားယွင်းသွားပါသည်',
+    errorBoundaryMessage:
+      'Pite San တွင် မမျှော်လင့်ထားသော အမှားတစ်ခု ဖြစ်ပေါ်ခဲ့သည်။ သင့်ဒေတာကို ဤစက်ထဲတွင် သိမ်းဆည်းထားဆဲဖြစ်ပါသည် — ထပ်စမ်းကြည့်ပါ သို့မဟုတ် အက်ပ်ကို ပြန်လည်ဖွင့်ပါ။',
+    errorBoundaryRetry: 'ထပ်စမ်းကြည့်ရန်',
+    errorBoundaryReload: 'အက်ပ်ပြန်ဖွင့်ရန်',
   },
 };
