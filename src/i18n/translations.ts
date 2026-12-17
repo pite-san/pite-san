@@ -320,6 +320,15 @@ export interface Translations {
   dataSectionSubtitle: string;
   downloadOfflineData: string;
   downloadOfflineDataDesc: string;
+  importBackupBtn: string;
+  importBackupDesc: string;
+  importBackupInvalid: string;
+  importBackupTooLarge: string;
+  importBackupConfirmDesc: string;
+  importBackupConfirmBtn: string;
+  importBackupSummary: string;
+  importBackupSuccess: string;
+  importBackupFailed: string;
   resetFactoryTitle: string;
   resetFactoryDesc: string;
   resetFactoryBtn: string;
@@ -793,6 +802,15 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     dataSectionSubtitle: 'Backups, factory reset and permanent account deletion.',
     downloadOfflineData: 'Download Offline Data',
     downloadOfflineDataDesc: 'Export a complete timestamped JSON backup of accounts, transactions, split bills, categories and profile settings.',
+    importBackupBtn: 'Import Backup',
+    importBackupDesc: 'Restore accounts, transactions, split bills and settings from a Pite San JSON backup after validation. Current data will be replaced.',
+    importBackupInvalid: 'This file is not a valid Pite San backup.',
+    importBackupTooLarge: 'This backup file is too large.',
+    importBackupConfirmDesc: 'Restore this backup? Your current accounts, transactions and settings will be replaced.',
+    importBackupConfirmBtn: 'Restore Backup',
+    importBackupSummary: '{accounts} accounts · {transactions} transactions · {splits} split bills · {categories} categories',
+    importBackupSuccess: 'Backup restored.',
+    importBackupFailed: 'Could not restore the backup.',
     resetFactoryTitle: 'Reset Whole Format (Factory Reset)',
     resetFactoryDesc: 'Wipes all local data and Firestore user data back to a clean default workspace.',
     resetFactoryBtn: 'Reset Whole Format',
@@ -1265,6 +1283,15 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     dataSectionSubtitle: 'အရန်သိမ်းဆည်းခြင်း၊ စက်ရုံမူလပြန်ထားခြင်းနှင့် အကောင့်အပြီးတိုင်ဖျက်ခြင်း။',
     downloadOfflineData: 'အော့ဖ်လိုင်းဒေတာ ဆွဲချရန်',
     downloadOfflineDataDesc: 'စာရင်းများ၊ ငွေစာရင်းမှတ်တမ်းများ၊ ဘေလ်ခွဲများ၊ အမျိုးအစားများနှင့် ပရိုဖိုင်ဆက်တင်များ ပါဝင်သော JSON အရန်ဖိုင်ကို ရက်စွဲပါ ဆွဲချပါ။',
+    importBackupBtn: 'အရန်ဖိုင် တင်သွင်းရန်',
+    importBackupDesc: 'စစ်ဆေးအတည်ပြုပြီးနောက် Pite San JSON အရန်ဖိုင်မှ စာရင်းများ၊ မှတ်တမ်းများ၊ ဘေလ်ခွဲများနှင့် ဆက်တင်များကို ပြန်လည်ထည့်သွင်းပါ။ လက်ရှိဒေတာ အစားထိုးခံရပါမည်။',
+    importBackupInvalid: 'ဤဖိုင်သည် မှန်ကန်သော Pite San အရန်ဖိုင် မဟုတ်ပါ။',
+    importBackupTooLarge: 'ဤအရန်ဖိုင် အရွယ်အစား ကြီးလွန်းနေပါသည်။',
+    importBackupConfirmDesc: 'ဤအရန်ဖိုင်ကို ပြန်လည်ထည့်သွင်းမည်လား? လက်ရှိ စာရင်းများ၊ မှတ်တမ်းများနှင့် ဆက်တင်များ အစားထိုးခံရပါမည်။',
+    importBackupConfirmBtn: 'အရန်ဖိုင်မှ ပြန်ထည့်ရန်',
+    importBackupSummary: 'စာရင်း {accounts} · မှတ်တမ်း {transactions} · ဘေလ်ခွဲ {splits} · အမျိုးအစား {categories}',
+    importBackupSuccess: 'အရန်ဖိုင်မှ ပြန်လည်ထည့်သွင်းပြီးပါပြီ။',
+    importBackupFailed: 'အရန်ဖိုင်မှ ပြန်လည်ထည့်သွင်းမရပါ။',
     resetFactoryTitle: 'စုစုပေါင်းပုံစံ ပြန်လည်သတ်မှတ်ရန် (Factory Reset)',
     resetFactoryDesc: 'စက်အတွင်းဒေတာနှင့် Firestore ဒေတာအားလုံးကို ရှင်းလင်းပြီး မူလအတိုင်း ပြန်ထားမည်။',
     resetFactoryBtn: 'စုစုပေါင်းပုံစံ ပြန်ထားရန်',

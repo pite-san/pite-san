@@ -108,6 +108,7 @@ import { PushToTalkFab } from './components/PushToTalkFab';
 import { VoiceCaptureSheet } from './components/VoiceCaptureSheet';
 import { parseSmartLog, SmartLogParseResult } from './utils/smartLogParser';
 import { BeforeInstallPromptEvent } from './utils/pwa';
+import type { BackupFile } from './schemas/finance';
 
 type MainTab = 'accounts' | 'transactions' | 'calendar' | 'split';
 type ThemeMode = ThemeId;
@@ -1168,6 +1169,88 @@ export function App() {
     playSaveChime();
     triggerHaptic(hapticEnabled);
     showToast(t.savedToast);
+  };
+
+  const handleRestoreBackup = async (backup: BackupFile): Promise<boolean> => {
+    try {
+      const nextState: LocalWorkspaceState = {
+        accounts: backup.accounts,
+        transactions: backup.transactions,
+        categories: backup.categories,
+        splitBills: backup.splitBills,
+        lang: backup.preferences.lang,
+        currency: backup.preferences.currency,
+        soundEnabled: backup.preferences.soundEnabled,
+        hapticEnabled: backup.preferences.hapticEnabled ?? hapticEnabled,
+        dailyReminderEnabled: backup.preferences.dailyReminderEnabled,
+        dailyReminderTime: backup.preferences.dailyReminderTime,
+        paymentDetails: backup.preferences.paymentDetails,
+        theme: backup.preferences.theme ?? theme,
+        mode: backup.preferences.mode ?? colorMode,
+        monthlyBudget: backup.preferences.monthlyBudget ?? null,
+      };
+      const nextProfile: UserProfile = { ...EMPTY_PROFILE, ...backup.profile };
+
+      cancelPendingCloudPush();
+      lastSyncedFingerprintRef.current = workspaceFingerprints(nextState);
+      persistWorkspaceToLocalStorage(nextState, nextProfile);
+
+      setAccounts(nextState.accounts);
+      setTransactions(nextState.transactions);
+      setCategories(nextState.categories);
+      setSplitBills(nextState.splitBills);
+      setProfile(nextProfile);
+      setLang(nextState.lang);
+      setCurrency(nextState.currency);
+      setSoundEnabled(nextState.soundEnabled);
+      setHapticEnabled(nextState.hapticEnabled);
+      setDailyReminderEnabled(nextState.dailyReminderEnabled);
+      setDailyReminderTime(nextState.dailyReminderTime);
+      setPaymentDetails(nextState.paymentDetails);
+      setTheme(nextState.theme);
+      setColorMode(nextState.mode);
+      setMonthlyBudget(nextState.monthlyBudget);
+
+      const uid = activeUidRef.current;
+      if (uid && cloudReadyRef.current) {
+        setSyncStatus(navigator.onLine ? 'syncing' : 'offline');
+        try {
+          await pushWorkspaceToCloud(uid, {
+            accounts: nextState.accounts,
+            transactions: nextState.transactions,
+            categories: nextState.categories,
+            splitBills: nextState.splitBills,
+            preferences: {
+              lang: nextState.lang,
+              currency: nextState.currency,
+              soundEnabled: nextState.soundEnabled,
+              hapticEnabled: nextState.hapticEnabled,
+              dailyReminderEnabled: nextState.dailyReminderEnabled,
+              dailyReminderTime: nextState.dailyReminderTime,
+              paymentDetails: nextState.paymentDetails,
+              theme: nextState.theme,
+              mode: nextState.mode,
+              monthlyBudget: nextState.monthlyBudget,
+            },
+          });
+          if (activeUidRef.current === uid) {
+            setSyncStatus(navigator.onLine ? 'synced' : 'offline');
+          }
+        } catch {
+          if (activeUidRef.current === uid) setSyncStatus('offline');
+        }
+        if (user) {
+          void pushUserProfileToCloud(uid, nextProfile);
+        }
+      }
+
+      playSaveChime();
+      triggerHaptic(nextState.hapticEnabled);
+      showToast(t.importBackupSuccess);
+      return true;
+    } catch {
+      return false;
+    }
   };
 
   const handleFactoryReset = () => {
@@ -2887,6 +2970,7 @@ export function App() {
           setCloudModalOpen(true);
         }}
         onDownloadBackup={handleDownloadBackup}
+        onRestoreBackup={handleRestoreBackup}
         lastBackupDate={lastBackupDate}
         onFactoryReset={handleFactoryReset}
         onDeleteAccount={handleDeleteUserAccount}

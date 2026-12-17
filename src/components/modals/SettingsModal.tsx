@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useState } from 'react';
+import { ChangeEvent, FormEvent, useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   AlertTriangle,
@@ -29,6 +29,7 @@ import {
   Sparkles,
   Sun,
   Trash2,
+  Upload,
   User as UserIcon,
   Volume2,
   VolumeX,
@@ -39,6 +40,10 @@ import { ColorMode, CurrencyCode, Language, ThemeId, UserProfile } from '../../t
 import { Translations } from '../../i18n/translations';
 import { CURRENCIES, CURRENCY_LIST } from '../../utils/currency';
 import { GlassModal } from '../ui/GlassModal';
+import type { BackupFile } from '../../schemas/finance';
+import { parseBackupJson } from '../../utils/backup';
+
+const MAX_BACKUP_FILE_BYTES = 10 * 1024 * 1024;
 
 export interface DeleteAccountResult {
   ok: boolean;
@@ -70,6 +75,7 @@ interface SettingsModalProps {
   syncStatus: 'local' | 'syncing' | 'synced' | 'offline';
   onOpenCloudSync: () => void;
   onDownloadBackup: () => void;
+  onRestoreBackup: (backup: BackupFile) => Promise<boolean> | boolean;
   lastBackupDate: string | null;
   onFactoryReset: () => void;
   onDeleteAccount: (password?: string) => Promise<DeleteAccountResult>;
@@ -102,16 +108,8 @@ const DAY_MS = 86_400_000;
 const THEME_OPTIONS: {
   id: ThemeId;
   swatches: string[];
-  key:
-    | 'themeAlabaster'
-    | 'themeObsidian'
-    | 'themeKyatGold'
-    | 'themeMintFrost';
-  descKey:
-    | 'themeAlabasterDesc'
-    | 'themeObsidianDesc'
-    | 'themeKyatGoldDesc'
-    | 'themeMintFrostDesc';
+  key: 'themeAlabaster' | 'themeObsidian' | 'themeKyatGold' | 'themeMintFrost';
+  descKey: 'themeAlabasterDesc' | 'themeObsidianDesc' | 'themeKyatGoldDesc' | 'themeMintFrostDesc';
 }[] = [
   {
     id: 'alabaster',
@@ -163,6 +161,7 @@ export function SettingsModal({
   syncStatus,
   onOpenCloudSync,
   onDownloadBackup,
+  onRestoreBackup,
   lastBackupDate,
   onFactoryReset,
   onDeleteAccount,
@@ -200,6 +199,10 @@ export function SettingsModal({
     }
   });
   const [backupBannerHidden, setBackupBannerHidden] = useState(false);
+  const importInputRef = useRef<HTMLInputElement | null>(null);
+  const [pendingBackup, setPendingBackup] = useState<BackupFile | null>(null);
+  const [importError, setImportError] = useState('');
+  const [importBusy, setImportBusy] = useState(false);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -212,6 +215,9 @@ export function SettingsModal({
     setDeletePassword('');
     setNeedsPassword(false);
     setDeleteError('');
+    setPendingBackup(null);
+    setImportError('');
+    setImportBusy(false);
   }, [isOpen, profile, user]);
 
   // Live permission state while Settings is open
@@ -332,17 +338,12 @@ export function SettingsModal({
 
   const nowMs = Date.now();
   const lastBackupMs = lastBackupDate ? Date.parse(lastBackupDate) : NaN;
-  const backupAgeDays = Number.isFinite(lastBackupMs)
-    ? (nowMs - lastBackupMs) / DAY_MS
-    : Infinity;
+  const backupAgeDays = Number.isFinite(lastBackupMs) ? (nowMs - lastBackupMs) / DAY_MS : Infinity;
   const dismissedMs = backupDismissedAt ? Date.parse(backupDismissedAt) : NaN;
-  const dismissedAgeDays = Number.isFinite(dismissedMs)
-    ? (nowMs - dismissedMs) / DAY_MS
-    : Infinity;
+  const dismissedAgeDays = Number.isFinite(dismissedMs) ? (nowMs - dismissedMs) / DAY_MS : Infinity;
   const isBackupOverdue = !lastBackupDate || backupAgeDays >= 30;
   const backupDismissedRecently = dismissedAgeDays < 30;
-  const showBackupReminder =
-    isBackupOverdue && !backupDismissedRecently && !backupBannerHidden;
+  const showBackupReminder = isBackupOverdue && !backupDismissedRecently && !backupBannerHidden;
   const formattedLastBackup =
     lastBackupDate && Number.isFinite(lastBackupMs)
       ? new Intl.DateTimeFormat(lang === 'my' ? 'my-MM' : 'en-US', {
@@ -360,6 +361,47 @@ export function SettingsModal({
       localStorage.setItem(BACKUP_DISMISS_KEY, nowIso);
     } catch {
       // ignore
+    }
+  };
+
+  const handleBackupFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    setPendingBackup(null);
+    setImportError('');
+    if (file.size > MAX_BACKUP_FILE_BYTES) {
+      setImportError(t.importBackupTooLarge);
+      return;
+    }
+    try {
+      const text = await file.text();
+      const parsed = parseBackupJson(text);
+      if (!parsed.ok) {
+        setImportError(`${t.importBackupInvalid} ${parsed.error}`);
+        return;
+      }
+      setPendingBackup(parsed.backup);
+    } catch {
+      setImportError(t.importBackupInvalid);
+    }
+  };
+
+  const handleConfirmImport = async () => {
+    if (!pendingBackup || importBusy) return;
+    setImportBusy(true);
+    setImportError('');
+    try {
+      const restored = await onRestoreBackup(pendingBackup);
+      if (restored) {
+        setPendingBackup(null);
+      } else {
+        setImportError(t.importBackupFailed);
+      }
+    } catch {
+      setImportError(t.importBackupFailed);
+    } finally {
+      setImportBusy(false);
     }
   };
 
@@ -520,9 +562,7 @@ export function SettingsModal({
             <span className="neu-icon-well w-9 h-9 rounded-xl flex items-center justify-center text-sky-600 shrink-0">
               <Palette className="w-4 h-4" />
             </span>
-            <h3 className="text-sm font-bold text-slate-800">
-              {t.preferencesSectionTitle}
-            </h3>
+            <h3 className="text-sm font-bold text-slate-800">{t.preferencesSectionTitle}</h3>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -558,9 +598,7 @@ export function SettingsModal({
                   <HeartPulse className="w-4 h-4" />
                 </span>
                 <div className="min-w-0">
-                  <div className="text-xs font-bold text-slate-800">
-                    {t.hapticFeedbackLabel}
-                  </div>
+                  <div className="text-xs font-bold text-slate-800">{t.hapticFeedbackLabel}</div>
                   <div className="text-[11px] text-slate-500 leading-snug">
                     {t.hapticFeedbackDesc}
                   </div>
@@ -586,9 +624,7 @@ export function SettingsModal({
                   <Sparkles className="w-4 h-4" />
                 </span>
                 <div className="min-w-0">
-                  <div className="text-xs font-bold text-slate-800">
-                    {t.seasonalEffectsLabel}
-                  </div>
+                  <div className="text-xs font-bold text-slate-800">{t.seasonalEffectsLabel}</div>
                   <div className="text-[11px] text-slate-500 leading-snug">
                     {t.seasonalEffectsDesc}
                   </div>
@@ -719,9 +755,7 @@ export function SettingsModal({
                       {active && <Check className="w-4 h-4 text-sky-600" />}
                     </div>
                     <div className="text-xs font-bold text-slate-800 mt-2">{opt.label}</div>
-                    <div className="text-[11px] text-slate-500 mt-0.5 leading-snug">
-                      {opt.desc}
-                    </div>
+                    <div className="text-[11px] text-slate-500 mt-0.5 leading-snug">{opt.desc}</div>
                   </motion.button>
                 );
               })}
@@ -810,7 +844,11 @@ export function SettingsModal({
                     title={showGeminiKey ? 'Hide key' : 'Show key'}
                     className="absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-600 cursor-pointer"
                   >
-                    {showGeminiKey ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    {showGeminiKey ? (
+                      <EyeOff className="w-3.5 h-3.5" />
+                    ) : (
+                      <Eye className="w-3.5 h-3.5" />
+                    )}
                   </button>
                 </div>
                 {geminiApiKey.trim() && (
@@ -823,9 +861,7 @@ export function SettingsModal({
                   </button>
                 )}
               </div>
-              <p className="text-[11px] text-slate-500 leading-snug mt-2">
-                {t.geminiApiKeyDesc}
-              </p>
+              <p className="text-[11px] text-slate-500 leading-snug mt-2">{t.geminiApiKeyDesc}</p>
             </div>
 
             <div
@@ -840,9 +876,7 @@ export function SettingsModal({
                   geminiApiKey.trim() ? 'bg-emerald-500' : 'bg-slate-400'
                 }`}
               />
-              <span>
-                {geminiApiKey.trim() ? t.geminiAiEnabled : t.geminiOfflineMode}
-              </span>
+              <span>{geminiApiKey.trim() ? t.geminiAiEnabled : t.geminiOfflineMode}</span>
             </div>
           </div>
         </section>
@@ -854,9 +888,7 @@ export function SettingsModal({
               <ShieldCheck className="w-4 h-4" />
             </span>
             <div>
-              <h3 className="text-sm font-bold text-slate-800">
-                {t.permissionsSectionTitle}
-              </h3>
+              <h3 className="text-sm font-bold text-slate-800">{t.permissionsSectionTitle}</h3>
               <p className="text-[11px] text-slate-500">{t.permissionsSectionSubtitle}</p>
             </div>
           </div>
@@ -869,9 +901,7 @@ export function SettingsModal({
                   <Mic className="w-4 h-4" />
                 </span>
                 <div className="min-w-0">
-                  <div className="text-xs font-bold text-slate-800">
-                    {t.micAccessLabel}
-                  </div>
+                  <div className="text-xs font-bold text-slate-800">{t.micAccessLabel}</div>
                   <div
                     className={`text-[11px] font-medium leading-snug ${
                       micPermission === 'granted'
@@ -953,9 +983,7 @@ export function SettingsModal({
                   ) : (
                     <Bell className="w-3.5 h-3.5" />
                   )}
-                  <span>
-                    {notifBusy ? t.requestingPermission : t.enableNotificationsBtn}
-                  </span>
+                  <span>{notifBusy ? t.requestingPermission : t.enableNotificationsBtn}</span>
                 </button>
               )}
             </div>
@@ -968,9 +996,7 @@ export function SettingsModal({
 
             <div className="flex items-center justify-between gap-3 pt-1 border-t border-white/60">
               <div className="flex items-center gap-2.5 min-w-0">
-                <span className="text-[11px] font-bold text-slate-700">
-                  {t.notificationsTitle}
-                </span>
+                <span className="text-[11px] font-bold text-slate-700">{t.notificationsTitle}</span>
                 <input
                   type="time"
                   value={dailyReminderTime}
@@ -1012,9 +1038,7 @@ export function SettingsModal({
               )}
             </span>
             <div>
-              <h3 className="text-sm font-bold text-slate-800">
-                {t.cloudAccountSectionTitle}
-              </h3>
+              <h3 className="text-sm font-bold text-slate-800">{t.cloudAccountSectionTitle}</h3>
               <p className="text-[11px] text-slate-500">
                 {user?.displayName || user?.email || t.guestLabel}
               </p>
@@ -1030,8 +1054,8 @@ export function SettingsModal({
                     syncStatus === 'synced'
                       ? 'bg-emerald-500'
                       : syncStatus === 'offline'
-                      ? 'bg-amber-500'
-                      : 'bg-slate-400'
+                        ? 'bg-amber-500'
+                        : 'bg-slate-400'
                   }`}
                 />
               )}
@@ -1039,10 +1063,10 @@ export function SettingsModal({
                 {syncStatus === 'synced'
                   ? t.cloudSynced
                   : syncStatus === 'syncing'
-                  ? t.cloudSyncing
-                  : syncStatus === 'offline'
-                  ? t.cloudOffline
-                  : t.cloudLocalOnly}
+                    ? t.cloudSyncing
+                    : syncStatus === 'offline'
+                      ? t.cloudOffline
+                      : t.cloudLocalOnly}
               </div>
             </div>
             <motion.button
@@ -1091,6 +1115,81 @@ export function SettingsModal({
               <Download className="w-4 h-4 text-sky-600" />
               <span>{t.downloadOfflineData}</span>
             </motion.button>
+          </div>
+
+          {/* Import Offline Data */}
+          <div className="neu-inset rounded-2xl p-3.5 space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <div className="text-xs font-bold text-slate-800">{t.importBackupBtn}</div>
+                <div className="text-[11px] text-slate-500 leading-snug mt-0.5">
+                  {t.importBackupDesc}
+                </div>
+              </div>
+              <motion.button
+                whileHover={{ scale: 1.03 }}
+                whileTap={{ scale: 0.96 }}
+                type="button"
+                onClick={() => importInputRef.current?.click()}
+                disabled={importBusy}
+                className="neu-btn px-4 py-2.5 rounded-2xl text-xs font-semibold text-slate-700 flex items-center justify-center gap-1.5 shrink-0 cursor-pointer disabled:opacity-60"
+              >
+                <Upload className="w-4 h-4 text-emerald-600" />
+                <span>{t.importBackupBtn}</span>
+              </motion.button>
+            </div>
+            <input
+              ref={importInputRef}
+              type="file"
+              accept="application/json,.json"
+              className="hidden"
+              onChange={handleBackupFileChange}
+            />
+            {importError && (
+              <div
+                role="alert"
+                className="rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-[11px] font-medium text-rose-700 break-words"
+              >
+                {importError}
+              </div>
+            )}
+            {pendingBackup && (
+              <div className="rounded-xl bg-amber-50/80 border border-amber-200/70 p-3 space-y-2.5">
+                <p className="text-[11px] font-semibold text-amber-800 leading-snug">
+                  {t.importBackupConfirmDesc}
+                </p>
+                <p className="text-[11px] text-amber-700/90">
+                  {t.importBackupSummary
+                    .replace('{accounts}', String(pendingBackup.accounts.length))
+                    .replace('{transactions}', String(pendingBackup.transactions.length))
+                    .replace('{splits}', String(pendingBackup.splitBills.length))
+                    .replace('{categories}', String(pendingBackup.categories.length))}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={handleConfirmImport}
+                    disabled={importBusy}
+                    className="neu-btn-primary px-3 py-1.5 rounded-xl text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                  >
+                    {importBusy ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Upload className="w-3.5 h-3.5" />
+                    )}
+                    <span>{t.importBackupConfirmBtn}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPendingBackup(null)}
+                    disabled={importBusy}
+                    className="neu-btn px-3 py-1.5 rounded-xl text-[11px] font-semibold text-slate-600 cursor-pointer disabled:opacity-60"
+                  >
+                    {t.cancel}
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Re-open Tutorial */}
@@ -1291,9 +1390,7 @@ export function SettingsModal({
               />
             </span>
             <div className="min-w-0">
-              <div className="text-xs font-semibold text-slate-700">
-                {t.developerFooter}
-              </div>
+              <div className="text-xs font-semibold text-slate-700">{t.developerFooter}</div>
               <div className="text-[11px] text-slate-500">
                 {t.appName} · {t.versionLabel} 1.0.0
               </div>
