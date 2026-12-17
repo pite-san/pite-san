@@ -2839,6 +2839,7 @@ export function App() {
         accounts={accounts}
         categories={categories}
         currency={currency}
+        lang={lang}
         recentAccountId={recentAccountId}
         frequentCategoryIds={frequentCategoryIds}
         t={t}

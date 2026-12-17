@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useMemo, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   ArrowDownLeft,
@@ -6,12 +6,15 @@ import {
   ArrowUpRight,
   Check,
   HeartHandshake,
+  Mic,
   SlidersHorizontal,
+  Sparkles,
   Trash2,
 } from 'lucide-react';
 import {
   Account,
   CurrencyCode,
+  Language,
   Transaction,
   TransactionCategory,
   TransactionType,
@@ -20,9 +23,64 @@ import { Translations } from '../../i18n/translations';
 import { CURRENCIES, convertCurrency } from '../../utils/currency';
 import { parseAmountInput } from '../../utils/parseAmount';
 import { getAccountDisplayName } from '../../utils/accountHelpers';
+import { parseSmartLog } from '../../utils/smartLogParser';
+import { playPop } from '../../utils/sounds';
+import { triggerHaptic } from '../../utils/haptics';
 import { ACCENT_STYLES } from '../ui/AccountIcon';
 import { CategoryIcon, getCategoryDisplayName } from '../ui/CategoryIcon';
 import { GlassModal } from '../ui/GlassModal';
+
+interface SpeechRecognitionAlternativeLike {
+  transcript: string;
+}
+
+interface SpeechRecognitionResultLike {
+  readonly length: number;
+  [index: number]: SpeechRecognitionAlternativeLike;
+  isFinal: boolean;
+}
+
+interface SpeechRecognitionResultListLike {
+  readonly length: number;
+  [index: number]: SpeechRecognitionResultLike;
+}
+
+interface SpeechRecognitionEventLike {
+  results: SpeechRecognitionResultListLike;
+}
+
+interface SpeechRecognitionErrorEventLike {
+  error: string;
+}
+
+interface SpeechRecognitionLike {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  maxAlternatives: number;
+  onstart: (() => void) | null;
+  onend: (() => void) | null;
+  onerror: ((event: SpeechRecognitionErrorEventLike) => void) | null;
+  onresult: ((event: SpeechRecognitionEventLike) => void) | null;
+  start(): void;
+  stop(): void;
+  abort(): void;
+}
+
+type SpeechRecognitionConstructor = new () => SpeechRecognitionLike;
+
+function getSpeechRecognitionConstructor(): SpeechRecognitionConstructor | null {
+  if (typeof window === 'undefined') return null;
+  const speechWindow = window as Window & {
+    SpeechRecognition?: SpeechRecognitionConstructor;
+    webkitSpeechRecognition?: SpeechRecognitionConstructor;
+  };
+  return speechWindow.SpeechRecognition ?? speechWindow.webkitSpeechRecognition ?? null;
+}
+
+function getSpeechLocale(language: Language): string {
+  return language === 'my' ? 'my-MM' : 'en-US';
+}
 
 interface TransactionFormModalProps {
   isOpen: boolean;
@@ -32,6 +90,7 @@ interface TransactionFormModalProps {
   accounts: Account[];
   categories: TransactionCategory[];
   currency: CurrencyCode;
+  lang: Language;
   recentAccountId?: string | null;
   frequentCategoryIds?: string[];
   t: Translations;
@@ -48,6 +107,7 @@ export function TransactionFormModal({
   accounts,
   categories,
   currency,
+  lang,
   recentAccountId,
   frequentCategoryIds,
   t,
@@ -64,8 +124,33 @@ export function TransactionFormModal({
   const [note, setNote] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [quickLogText, setQuickLogText] = useState('');
+  const [isListening, setIsListening] = useState(false);
+  const [speechLang, setSpeechLang] = useState<Language>(lang);
+  const [speechError, setSpeechError] = useState('');
+  const [speechSupported] = useState(
+    () => getSpeechRecognitionConstructor() !== null
+  );
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const speechHadResultRef = useRef(false);
 
   const currencyMeta = CURRENCIES[currency];
+  const smartLogCopy =
+    lang === 'my'
+      ? {
+          placeholder: 'ဥပမာ - ကော်ဖီ 25000 cash...',
+          listening: 'နားထောင်နေသည်...',
+          micLabel: 'အသံဖြင့် မှတ်တမ်းတင်ရန်',
+          micError: 'မိုက်ခရိုဖုန်း အသုံးပြု၍ မရပါ။',
+          languageLabel: 'အသံဘာသာစကား',
+        }
+      : {
+          placeholder: 'e.g. Coffee 25k cash...',
+          listening: 'Listening...',
+          micLabel: 'Log by voice',
+          micError: 'Microphone is unavailable right now.',
+          languageLabel: 'Voice language',
+        };
 
   const availableCategories = useMemo(() => {
     if (type === 'transfer') {
@@ -140,6 +225,170 @@ export function TransactionFormModal({
     }
   }, [availableCategories, categoryId]);
 
+  const smartPreview = useMemo(() => {
+    if (editingTransaction || !quickLogText.trim()) return null;
+    return parseSmartLog(quickLogText, {
+      accounts,
+      categories,
+      recentAccountId,
+    });
+  }, [quickLogText, accounts, categories, recentAccountId, editingTransaction]);
+
+  useEffect(() => {
+    if (!smartPreview || editingTransaction) return;
+    setType(smartPreview.type);
+    if (smartPreview.amount !== null) {
+      setAmountInput(String(smartPreview.amount));
+    }
+    if (smartPreview.accountMatched && smartPreview.accountId) {
+      setAccountId(smartPreview.accountId);
+    }
+    if (smartPreview.type === 'transfer' && smartPreview.toAccountId) {
+      setToAccountId(smartPreview.toAccountId);
+    }
+    if (smartPreview.categoryMatched && smartPreview.categoryId) {
+      setCategoryId(smartPreview.categoryId);
+    }
+    setNote(smartPreview.note);
+  }, [smartPreview, editingTransaction]);
+
+  // Reset quick-log state whenever the modal opens, closes, or switches mode.
+  useEffect(() => {
+    if (!isOpen) {
+      recognitionRef.current?.abort();
+      recognitionRef.current = null;
+      speechHadResultRef.current = false;
+      setIsListening(false);
+      setQuickLogText('');
+      setSpeechError('');
+      return;
+    }
+    setIsListening(false);
+    setQuickLogText('');
+    setSpeechError('');
+    setSpeechLang(lang);
+  }, [isOpen, lang, editingTransaction]);
+
+  useEffect(() => {
+    return () => {
+      recognitionRef.current?.abort();
+      recognitionRef.current = null;
+    };
+  }, []);
+
+  const stopListening = useCallback(() => {
+    try {
+      recognitionRef.current?.stop();
+    } catch {
+      // ignore speech recognition stop errors
+    }
+  }, []);
+
+  const startListening = useCallback(() => {
+    const SpeechRecognition = getSpeechRecognitionConstructor();
+    if (!SpeechRecognition) return;
+
+    setSpeechError('');
+    speechHadResultRef.current = false;
+
+    const previous = recognitionRef.current;
+    if (previous) {
+      try {
+        previous.abort();
+      } catch {
+        // ignore speech recognition abort errors
+      }
+      recognitionRef.current = null;
+    }
+
+    const recognition = new SpeechRecognition();
+    recognition.lang = getSpeechLocale(speechLang);
+    recognition.continuous = false;
+    recognition.interimResults = true;
+    recognition.maxAlternatives = 1;
+
+    recognition.onstart = () => {
+      setIsListening(true);
+      setSpeechError('');
+    };
+
+    recognition.onresult = (event) => {
+      let transcript = '';
+      for (let index = 0; index < event.results.length; index += 1) {
+        const result = event.results[index];
+        const alternative = result?.[0];
+        if (alternative?.transcript) transcript += `${alternative.transcript} `;
+      }
+      const cleaned = transcript.replace(/\s+/g, ' ').trim();
+      if (cleaned) {
+        speechHadResultRef.current = true;
+        setQuickLogText(cleaned);
+      }
+    };
+
+    recognition.onerror = (event) => {
+      setIsListening(false);
+      recognitionRef.current = null;
+      speechHadResultRef.current = false;
+      if (event.error !== 'aborted' && event.error !== 'no-speech') {
+        setSpeechError(smartLogCopy.micError);
+      }
+    };
+
+    recognition.onend = () => {
+      setIsListening(false);
+      recognitionRef.current = null;
+      if (speechHadResultRef.current) {
+        speechHadResultRef.current = false;
+        playPop();
+        triggerHaptic();
+      }
+    };
+
+    recognitionRef.current = recognition;
+    try {
+      recognition.start();
+      setIsListening(true);
+    } catch {
+      setIsListening(false);
+      recognitionRef.current = null;
+      setSpeechError(smartLogCopy.micError);
+    }
+  }, [speechLang, smartLogCopy.micError]);
+
+  const toggleSpeechLang = useCallback(() => {
+    if (isListening) {
+      try {
+        recognitionRef.current?.abort();
+      } catch {
+        // ignore speech recognition abort errors
+      }
+      recognitionRef.current = null;
+      setIsListening(false);
+    }
+    setSpeechLang((current) => (current === 'en' ? 'my' : 'en'));
+  }, [isListening]);
+
+  const smartPreviewCategory = smartPreview?.categoryId
+    ? categories.find((category) => category.id === smartPreview.categoryId)
+    : undefined;
+  const smartPreviewAccount = smartPreview?.accountId
+    ? accounts.find((account) => account.id === smartPreview.accountId)
+    : undefined;
+  const smartPreviewAmount =
+    smartPreview && smartPreview.amount !== null
+      ? new Intl.NumberFormat('en-US', {
+          minimumFractionDigits: currencyMeta.decimals,
+          maximumFractionDigits: currencyMeta.decimals,
+        }).format(smartPreview.amount)
+      : '';
+  const smartTypeChipClass =
+    smartPreview?.type === 'income'
+      ? 'bg-emerald-50 text-emerald-700 border-emerald-200/80'
+      : smartPreview?.type === 'transfer'
+        ? 'bg-sky-50 text-sky-700 border-sky-200/70'
+        : 'bg-rose-50 text-rose-700 border-rose-200/70';
+
   const fromAcc = accounts.find((a) => a.id === accountId);
   const toAcc = accounts.find((a) => a.id === toAccountId);
   const involvesPartner =
@@ -184,6 +433,125 @@ export function TransactionFormModal({
       maxWidthClass="max-w-lg"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
+        {/* Smart Quick-Log: type or speak a natural-language entry */}
+        {!editingTransaction && (
+          <div className="space-y-2">
+            <div
+              className={`glass-neu flex items-center gap-1.5 rounded-full pl-3.5 pr-1.5 py-1.5 transition-shadow ${
+                isListening
+                  ? 'ring-2 ring-rose-300/70'
+                  : 'focus-within:ring-2 focus-within:ring-sky-300/70'
+              }`}
+            >
+              <Sparkles className="w-4 h-4 text-sky-500 shrink-0" />
+              <input
+                type="text"
+                value={quickLogText}
+                onChange={(event) => {
+                  setQuickLogText(event.target.value);
+                  if (speechError) setSpeechError('');
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') {
+                    event.preventDefault();
+                    event.currentTarget.blur();
+                  }
+                }}
+                placeholder={
+                  isListening ? smartLogCopy.listening : smartLogCopy.placeholder
+                }
+                aria-label={smartLogCopy.placeholder}
+                autoComplete="off"
+                spellCheck={false}
+                enterKeyHint="done"
+                className="flex-1 min-w-0 bg-transparent text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none py-1.5"
+              />
+
+              {speechSupported && (
+                <>
+                  <button
+                    type="button"
+                    onClick={toggleSpeechLang}
+                    aria-label={smartLogCopy.languageLabel}
+                    title={smartLogCopy.languageLabel}
+                    className="neu-btn w-8 h-7 rounded-full text-[10px] font-bold tracking-wide text-slate-600 flex items-center justify-center shrink-0 cursor-pointer"
+                  >
+                    {speechLang === 'my' ? 'MY' : 'EN'}
+                  </button>
+
+                  <motion.button
+                    whileTap={{ scale: 0.9 }}
+                    type="button"
+                    onClick={isListening ? stopListening : startListening}
+                    aria-label={smartLogCopy.micLabel}
+                    title={smartLogCopy.micLabel}
+                    className={`relative w-9 h-9 rounded-full flex items-center justify-center shrink-0 cursor-pointer transition-colors ${
+                      isListening
+                        ? 'bg-rose-500 text-white shadow-md'
+                        : 'neu-btn text-slate-600'
+                    }`}
+                  >
+                    {isListening && (
+                      <motion.span
+                        aria-hidden="true"
+                        className="absolute inset-0 rounded-full border-2 border-rose-400/80"
+                        animate={{ scale: [1, 1.55], opacity: [0.7, 0] }}
+                        transition={{
+                          duration: 1.2,
+                          repeat: Infinity,
+                          ease: 'easeOut',
+                        }}
+                      />
+                    )}
+                    <Mic className="w-4 h-4 relative z-10" />
+                  </motion.button>
+                </>
+              )}
+            </div>
+
+            {isListening && (
+              <div className="flex items-center gap-1.5 px-3 text-[11px] font-semibold text-rose-600">
+                <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse" />
+                <span>{smartLogCopy.listening}</span>
+              </div>
+            )}
+
+            {speechError && (
+              <div className="px-3 text-[11px] font-medium text-rose-500">
+                {speechError}
+              </div>
+            )}
+
+            {smartPreview && (
+              <div
+                className="flex flex-wrap items-center gap-1.5 px-1"
+                aria-live="polite"
+              >
+                <span
+                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${smartTypeChipClass}`}
+                >
+                  {t.txTypes[smartPreview.type]}
+                </span>
+                {smartPreviewAmount && (
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold border border-white/80 bg-white/60 text-slate-700 backdrop-blur-sm tabular-nums">
+                    {currencyMeta.symbol} {smartPreviewAmount}
+                  </span>
+                )}
+                {smartPreviewCategory && (
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold border border-white/80 bg-white/60 text-slate-700 backdrop-blur-sm">
+                    {getCategoryDisplayName(smartPreviewCategory, t)}
+                  </span>
+                )}
+                {smartPreviewAccount && (
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold border border-white/80 bg-white/60 text-slate-700 backdrop-blur-sm">
+                    {getAccountDisplayName(smartPreviewAccount, t)}
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
         {/* Smart Defaults: one-tap recent category presets */}
         {!editingTransaction && quickCategories.length > 0 && (
           <div>
