@@ -23,9 +23,10 @@ export function SummaryHero({
 }: SummaryHeroProps) {
   return (
     <motion.section
-      initial={{ opacity: 0, y: 14 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ type: 'spring', stiffness: 280, damping: 26 }}
+      initial={{ opacity: 0, y: 20, scale: 0.97 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      whileHover={{ y: -2, scale: 1.004 }}
+      transition={{ type: 'spring', stiffness: 340, damping: 20, mass: 0.75 }}
       className="glass-neu rounded-3xl p-5 sm:p-7 mb-7 relative overflow-hidden"
     >
       {/* Subtle decorative frosted aura */}

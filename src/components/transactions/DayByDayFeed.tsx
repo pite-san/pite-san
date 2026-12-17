@@ -129,10 +129,10 @@ export function DayByDayFeed({
           <motion.section
             key={group.date}
             layout
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.97 }}
-            transition={{ type: 'spring', stiffness: 320, damping: 28 }}
+            initial={{ opacity: 0, y: 16, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.96 }}
+            transition={{ type: 'spring', stiffness: 360, damping: 21, mass: 0.72 }}
             className="glass-neu rounded-3xl p-4 sm:p-5"
           >
             {/* Date Header + Daily Net Total */}
@@ -191,9 +191,12 @@ export function DayByDayFeed({
                   <motion.div
                     key={tx.id}
                     layout
-                    whileHover={{ x: 2 }}
-                    whileTap={{ scale: 0.985 }}
-                    transition={{ type: 'spring', stiffness: 480, damping: 26 }}
+                    initial={{ opacity: 0, y: 8, scale: 0.97 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.95 }}
+                    whileHover={{ x: 3, y: -1, scale: 1.006 }}
+                    whileTap={{ scale: 0.975 }}
+                    transition={{ type: 'spring', stiffness: 440, damping: 19, mass: 0.7 }}
                     onClick={() => onEdit(tx)}
                     className="neu-btn rounded-2xl p-3 flex items-center justify-between gap-3 cursor-pointer group"
                   >

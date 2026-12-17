@@ -15,6 +15,7 @@ const PARTICLES = Array.from({ length: 16 }, (_, index) => {
     x: Math.cos(angle) * distance,
     y: Math.sin(angle) * distance,
     size: 5 + (index % 3) * 2,
+    isCoin: index % 3 === 0,
     delay: (index % 4) * 0.025,
     color:
       index % 4 === 0
@@ -89,11 +90,16 @@ export function CelebrationBurst({ trigger, tone = 'emerald' }: CelebrationBurst
                   delay: p.delay,
                   ease: [0.22, 1, 0.36, 1],
                 }}
-                className="absolute rounded-sm"
+                className={`absolute ${p.isCoin ? 'rounded-full' : 'rounded-sm'}`}
                 style={{
-                  width: p.size,
-                  height: p.size * 1.5,
-                  backgroundColor: p.color,
+                  width: p.isCoin ? p.size + 3 : p.size,
+                  height: p.isCoin ? p.size + 3 : p.size * 1.5,
+                  background: p.isCoin
+                    ? 'radial-gradient(circle at 30% 30%, #fef3c7, #f59e0b 70%)'
+                    : p.color,
+                  boxShadow: p.isCoin
+                    ? '0 0 0 1.5px rgba(245, 158, 11, 0.35)'
+                    : undefined,
                 }}
               />
             ))}

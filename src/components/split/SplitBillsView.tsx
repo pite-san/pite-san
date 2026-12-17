@@ -184,10 +184,12 @@ export function SplitBillsView({
                 <motion.article
                   key={bill.id}
                   layout
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.96 }}
-                  transition={{ type: 'spring', stiffness: 310, damping: 26 }}
+                  initial={{ opacity: 0, y: 16, scale: 0.96 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.94 }}
+                  whileHover={{ y: -3, scale: 1.008 }}
+                  whileTap={{ scale: 0.99 }}
+                  transition={{ type: 'spring', stiffness: 370, damping: 19, mass: 0.72 }}
                   className="glass-neu rounded-3xl p-5 flex flex-col justify-between gap-4"
                 >
                   {/* Card Top */}

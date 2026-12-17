@@ -26,6 +26,7 @@ import {
 } from '../../utils/splitBillUtils';
 import { GlassModal } from '../ui/GlassModal';
 import { SplitBillReceiptCard } from '../receipts/SplitBillReceiptCard';
+import { playShutterClick } from '../../utils/sounds';
 import {
   copyPngBlobToClipboard,
   downloadBlob,
@@ -122,7 +123,9 @@ export function WhatsAppVoucherModal({
 
   const renderReceiptBlob = async () => {
     if (!receiptRef.current) throw new Error('Receipt preview is not ready');
-    return renderElementToPngBlob(receiptRef.current);
+    const blob = await renderElementToPngBlob(receiptRef.current);
+    playShutterClick();
+    return blob;
   };
 
   const handleShareImage = async () => {

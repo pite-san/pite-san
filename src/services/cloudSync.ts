@@ -12,6 +12,7 @@ import {
 } from 'firebase/firestore';
 import {
   Account,
+  ColorMode,
   CurrencyCode,
   Language,
   PaymentTransferDetails,
@@ -37,6 +38,7 @@ export interface CloudPreferences {
   dailyReminderTime: string;
   paymentDetails: PaymentTransferDetails;
   theme?: ThemeId | 'light' | 'dark';
+  mode?: ColorMode;
 }
 
 export interface WorkspaceSnapshotData {
@@ -66,14 +68,20 @@ export interface CloudWorkspaceFetchResult {
 export const VALID_THEMES: ThemeId[] = [
   'alabaster',
   'obsidian',
-  'kyat-gold',
-  'mint-frost',
+  'gold',
+  'mint',
 ];
 
 export function normalizeThemeId(value: unknown): ThemeId | undefined {
-  if (value === 'dark' || value === 'obsidian') return 'obsidian';
-  if (value === 'light' || value === 'alabaster') return 'alabaster';
-  if (value === 'kyat-gold' || value === 'mint-frost') return value;
+  if (value === 'obsidian' || value === 'dark') return 'obsidian';
+  if (value === 'alabaster' || value === 'light') return 'alabaster';
+  if (value === 'gold' || value === 'kyat-gold') return 'gold';
+  if (value === 'mint' || value === 'mint-frost') return 'mint';
+  return undefined;
+}
+
+export function normalizeColorMode(value: unknown): ColorMode | undefined {
+  if (value === 'light' || value === 'dark') return value;
   return undefined;
 }
 
@@ -294,6 +302,9 @@ function parseWorkspaceSnapshot(
       result.splitBills = data.items as SplitBill[];
     } else if (docSnap.id === 'preferences') {
       const normalizedTheme = normalizeThemeId(data.theme);
+      const legacyDark = data.theme === 'obsidian' || data.theme === 'dark';
+      const normalizedMode =
+        normalizeColorMode(data.mode) ?? (legacyDark ? 'dark' : 'light');
       result.preferences = {
         lang: data.lang,
         currency: data.currency,
@@ -305,6 +316,7 @@ function parseWorkspaceSnapshot(
         dailyReminderTime: data.dailyReminderTime,
         paymentDetails: data.paymentDetails,
         ...(normalizedTheme ? { theme: normalizedTheme } : {}),
+        mode: normalizedMode,
       };
     }
   });

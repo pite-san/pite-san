@@ -3,24 +3,32 @@ import { motion } from 'framer-motion';
 import {
   AlertTriangle,
   Check,
+  Cloud,
+  CloudOff,
+  Coins,
   Download,
   GraduationCap,
   HardDriveDownload,
   HeartPulse,
+  Languages,
+  Loader2,
   Mail,
+  Moon,
   Palette,
   Phone,
   RotateCcw,
   Save,
   ShieldAlert,
+  Sun,
   Trash2,
   User as UserIcon,
   Volume2,
   VolumeX,
 } from 'lucide-react';
 import { User } from 'firebase/auth';
-import { ThemeId, UserProfile } from '../../types/finance';
+import { ColorMode, CurrencyCode, Language, ThemeId, UserProfile } from '../../types/finance';
 import { Translations } from '../../i18n/translations';
+import { CURRENCIES, CURRENCY_LIST } from '../../utils/currency';
 import { GlassModal } from '../ui/GlassModal';
 
 export interface DeleteAccountResult {
@@ -42,6 +50,14 @@ interface SettingsModalProps {
   onToggleHaptic: () => void;
   theme: ThemeId;
   onChangeTheme: (theme: ThemeId) => void;
+  colorMode: ColorMode;
+  onChangeColorMode: (mode: ColorMode) => void;
+  lang: Language;
+  onChangeLang: (lang: Language) => void;
+  currency: CurrencyCode;
+  onChangeCurrency: (currency: CurrencyCode) => void;
+  syncStatus: 'local' | 'syncing' | 'synced' | 'offline';
+  onOpenCloudSync: () => void;
   onDownloadBackup: () => void;
   onFactoryReset: () => void;
   onDeleteAccount: (password?: string) => Promise<DeleteAccountResult>;
@@ -64,25 +80,25 @@ const THEME_OPTIONS: {
 }[] = [
   {
     id: 'alabaster',
-    swatches: ['#edf2f8', '#6b8f7a', '#1e293b'],
+    swatches: ['#eef2f2', '#6d8f7d', '#1e293b'],
     key: 'themeAlabaster',
     descKey: 'themeAlabasterDesc',
   },
   {
     id: 'obsidian',
-    swatches: ['#141821', '#3b82f6', '#e6ebf5'],
+    swatches: ['#141821', '#516be0', '#e6ebf5'],
     key: 'themeObsidian',
     descKey: 'themeObsidianDesc',
   },
   {
-    id: 'kyat-gold',
-    swatches: ['#faf6ee', '#eab308', '#588b9b'],
+    id: 'gold',
+    swatches: ['#faf6ee', '#c79a3a', '#588b9b'],
     key: 'themeKyatGold',
     descKey: 'themeKyatGoldDesc',
   },
   {
-    id: 'mint-frost',
-    swatches: ['#eef7f4', '#059669', '#0f766e'],
+    id: 'mint',
+    swatches: ['#eef7f4', '#10b981', '#0f766e'],
     key: 'themeMintFrost',
     descKey: 'themeMintFrostDesc',
   },
@@ -101,6 +117,14 @@ export function SettingsModal({
   onToggleHaptic,
   theme,
   onChangeTheme,
+  colorMode,
+  onChangeColorMode,
+  lang,
+  onChangeLang,
+  currency,
+  onChangeCurrency,
+  syncStatus,
+  onOpenCloudSync,
   onDownloadBackup,
   onFactoryReset,
   onDeleteAccount,
@@ -327,6 +351,125 @@ export function SettingsModal({
             </div>
           </div>
 
+          {/* Language & Currency */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="neu-inset rounded-2xl p-3.5 space-y-2">
+              <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
+                <Languages className="w-4 h-4 text-sky-600" />
+                <span>{t.languageLabel}</span>
+              </div>
+              <div className="neu-inset p-1 rounded-xl flex items-center gap-1">
+                {(
+                  [
+                    { code: 'en', label: 'English' },
+                    { code: 'my', label: 'မြန်မာ' },
+                  ] as const
+                ).map((item) => {
+                  const active = lang === item.code;
+                  return (
+                    <motion.button
+                      key={item.code}
+                      type="button"
+                      whileTap={{ scale: 0.94 }}
+                      onClick={() => onChangeLang(item.code)}
+                      className={`flex-1 relative px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                        active ? 'text-slate-800' : 'text-slate-500 hover:text-slate-700'
+                      }`}
+                    >
+                      {active && (
+                        <motion.span
+                          layoutId="settings-lang-pill"
+                          transition={{ type: 'spring', stiffness: 420, damping: 30 }}
+                          className="absolute inset-0 rounded-lg bg-white/90 shadow-sm border border-white"
+                        />
+                      )}
+                      <span className="relative z-10">{item.label}</span>
+                    </motion.button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="neu-inset rounded-2xl p-3.5 space-y-2">
+              <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
+                <Coins className="w-4 h-4 text-amber-600" />
+                <span>{t.displayCurrencyLabel}</span>
+              </div>
+              <div className="relative">
+                <select
+                  value={currency}
+                  onChange={(e) => onChangeCurrency(e.target.value as CurrencyCode)}
+                  aria-label={t.displayCurrencyLabel}
+                  className="w-full neu-inset rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-300/70 cursor-pointer appearance-none"
+                >
+                  {CURRENCY_LIST.map((code) => {
+                    const meta = CURRENCIES[code];
+                    return (
+                      <option key={code} value={code}>
+                        {meta.flag} {meta.code} ({meta.symbol}) · {t.currencies[code]}
+                      </option>
+                    );
+                  })}
+                </select>
+              </div>
+            </div>
+          </div>
+
+          {/* Color Mode (independent from Theme) */}
+          <div>
+            <div className="mb-2">
+              <div className="text-xs font-bold text-slate-800">{t.colorModeLabel}</div>
+              <div className="text-[11px] text-slate-500">{t.colorModeSubtitle}</div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              {(
+                [
+                  {
+                    id: 'light' as const,
+                    label: t.themeLight,
+                    desc: t.colorModeLightDesc,
+                    icon: Sun,
+                  },
+                  {
+                    id: 'dark' as const,
+                    label: t.themeDark,
+                    desc: t.colorModeDarkDesc,
+                    icon: Moon,
+                  },
+                ] as const
+              ).map((opt) => {
+                const active = colorMode === opt.id;
+                const Icon = opt.icon;
+                return (
+                  <motion.button
+                    key={opt.id}
+                    whileHover={{ scale: 1.015 }}
+                    whileTap={{ scale: 0.98 }}
+                    type="button"
+                    data-mode-option={opt.id}
+                    onClick={() => onChangeColorMode(opt.id)}
+                    className={`text-left rounded-2xl p-3.5 transition-colors cursor-pointer border ${
+                      active
+                        ? 'bg-white/85 border-sky-300/80 shadow-sm ring-2 ring-sky-300/40'
+                        : 'neu-inset border-transparent hover:bg-white/40'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="neu-icon-well w-8 h-8 rounded-xl flex items-center justify-center text-slate-600">
+                        <Icon className="w-4 h-4" />
+                      </span>
+                      {active && <Check className="w-4 h-4 text-sky-600" />}
+                    </div>
+                    <div className="text-xs font-bold text-slate-800 mt-2">{opt.label}</div>
+                    <div className="text-[11px] text-slate-500 mt-0.5 leading-snug">
+                      {opt.desc}
+                    </div>
+                  </motion.button>
+                );
+              })}
+            </div>
+          </div>
+
           <div>
             <div className="mb-2">
               <div className="text-xs font-bold text-slate-800">{t.themeSectionTitle}</div>
@@ -369,6 +512,66 @@ export function SettingsModal({
                 );
               })}
             </div>
+          </div>
+        </section>
+
+        {/* Cloud Sync & Account */}
+        <section className="glass-neu rounded-2xl p-4 sm:p-5 space-y-3">
+          <div className="flex items-center gap-2.5">
+            <span className="neu-icon-well w-9 h-9 rounded-xl flex items-center justify-center text-emerald-600 shrink-0">
+              {syncStatus === 'offline' ? (
+                <CloudOff className="w-4 h-4" />
+              ) : (
+                <Cloud className="w-4 h-4" />
+              )}
+            </span>
+            <div>
+              <h3 className="text-sm font-bold text-slate-800">
+                {t.cloudAccountSectionTitle}
+              </h3>
+              <p className="text-[11px] text-slate-500">
+                {user?.displayName || user?.email || t.guestLabel}
+              </p>
+            </div>
+          </div>
+          <div className="neu-inset rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              {syncStatus === 'syncing' ? (
+                <Loader2 className="w-4 h-4 text-sky-600 animate-spin shrink-0" />
+              ) : (
+                <span
+                  className={`w-2.5 h-2.5 rounded-full shrink-0 ${
+                    syncStatus === 'synced'
+                      ? 'bg-emerald-500'
+                      : syncStatus === 'offline'
+                      ? 'bg-amber-500'
+                      : 'bg-slate-400'
+                  }`}
+                />
+              )}
+              <div className="text-xs font-bold text-slate-800">
+                {syncStatus === 'synced'
+                  ? t.cloudSynced
+                  : syncStatus === 'syncing'
+                  ? t.cloudSyncing
+                  : syncStatus === 'offline'
+                  ? t.cloudOffline
+                  : t.cloudLocalOnly}
+              </div>
+            </div>
+            <motion.button
+              whileHover={{ scale: 1.03 }}
+              whileTap={{ scale: 0.96 }}
+              type="button"
+              onClick={() => {
+                onClose();
+                onOpenCloudSync();
+              }}
+              className="neu-btn-primary px-4 py-2.5 rounded-2xl text-xs font-semibold flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
+            >
+              <Cloud className="w-4 h-4" />
+              <span>{t.openCloudAccountBtn}</span>
+            </motion.button>
           </div>
         </section>
 

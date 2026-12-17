@@ -21,15 +21,25 @@
     <script>
       (function () {
         try {
-          var stored = localStorage.getItem('suu-buu:theme:v1');
-          var theme = stored === 'dark' || stored === 'obsidian'
-            ? 'obsidian'
-            : stored === 'kyat-gold' || stored === 'mint-frost'
-            ? stored
-            : 'alabaster';
-          if (stored === 'light') theme = 'alabaster';
+          var storedTheme = localStorage.getItem('suu-buu:theme:v1');
+          var storedMode = localStorage.getItem('suu-buu:mode:v1');
+          var theme =
+            storedTheme === 'obsidian' || storedTheme === 'dark'
+              ? 'obsidian'
+              : storedTheme === 'gold' || storedTheme === 'kyat-gold'
+              ? 'gold'
+              : storedTheme === 'mint' || storedTheme === 'mint-frost'
+              ? 'mint'
+              : 'alabaster';
+          var mode =
+            storedMode === 'dark' || storedMode === 'light'
+              ? storedMode
+              : storedTheme === 'obsidian' || storedTheme === 'dark'
+              ? 'dark'
+              : 'light';
           document.documentElement.dataset.theme = theme;
-          if (theme === 'obsidian') document.documentElement.classList.add('dark');
+          document.documentElement.dataset.mode = mode;
+          if (mode === 'dark') document.documentElement.classList.add('dark');
         } catch (e) {}
       })();
     </script>

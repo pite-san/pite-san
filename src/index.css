@@ -1,5 +1,40 @@
 @import "tailwindcss";
 
+/* ============================================================
+   Custom Myanmar Fonts — bundled locally in /public/fonts
+   ============================================================ */
+@font-face {
+  font-family: "JasmineUnicode";
+  src: url("/fonts/Uni-JasmineUnicode.ttf") format("truetype");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "MyanmarBagan";
+  src: url("/fonts/Uni-Myanmar_Bagan.ttf") format("truetype");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "BurmeseHandwriting";
+  src: url("/fonts/Uni-Burmese_Handwriting01_Regular.ttf") format("truetype");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "CherryUnicode";
+  src: url("/fonts/Uni-CherryUnicode.ttf") format("truetype");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 @theme {
   --font-sans: "Plus Jakarta Sans", "Noto Sans Myanmar", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --color-slate-canvas: #e9eff6;
@@ -321,7 +356,9 @@ html.dark .from-slate-100\/90 {
 }
 
 /* ============================================================
-   Theme System — 4 distinct themes via [data-theme]
+   Theme System — 4 themes × 2 color modes = 8 looks
+   data-theme="alabaster|obsidian|gold|mint"
+   data-mode="light|dark"
    ============================================================ */
 
 /* Haptic micro-bounce fallback for iOS Safari */
@@ -335,242 +372,472 @@ html.dark .from-slate-100\/90 {
   animation: suu-haptic-bounce 160ms ease;
 }
 
-/* 1. Alabaster & Sage (Default) */
+/* ---------- Base variable defaults (Alabaster Light) ---------- */
+html {
+  --suu-bg: #eef2f2;
+  --suu-ink-strong: #17212b;
+  --suu-ink: #1e293b;
+  --suu-ink-soft: #3f4b5c;
+  --suu-muted: #64748b;
+  --suu-faint: #8fa0b3;
+  --suu-primary-a: #6d8f7d;
+  --suu-primary-b: #52705f;
+  --suu-primary-hover-a: #779b88;
+  --suu-primary-hover-b: #5a7b68;
+  --suu-ambient: radial-gradient(circle at 12% 14%, rgba(198, 220, 205, 0.42) 0%, transparent 42%), radial-gradient(circle at 86% 18%, rgba(203, 213, 225, 0.4) 0%, transparent 44%), radial-gradient(circle at 74% 82%, rgba(203, 222, 208, 0.34) 0%, transparent 46%), linear-gradient(155deg, #f1f4f4 0%, #e7edf1 52%, #eef2f0 100%);
+  --suu-glass: linear-gradient(145deg, rgba(255, 255, 255, 0.72), rgba(235, 242, 250, 0.48));
+  --suu-glass-border: rgba(255, 255, 255, 0.72);
+  --suu-glass-shadow: 10px 12px 26px rgba(169, 184, 205, 0.42), -8px -8px 20px rgba(255, 255, 255, 0.88);
+  --suu-glass-elevated: linear-gradient(150deg, rgba(255, 255, 255, 0.82), rgba(236, 243, 251, 0.62));
+  --suu-glass-elevated-border: rgba(255, 255, 255, 0.8);
+  --suu-glass-elevated-shadow: 16px 18px 36px rgba(154, 171, 194, 0.48), -10px -10px 26px rgba(255, 255, 255, 0.94);
+  --suu-btn: linear-gradient(145deg, #f3f7fb, #e2e9f2);
+  --suu-btn-hover: linear-gradient(145deg, #f7faff, #e6edf5);
+  --suu-btn-border: rgba(255, 255, 255, 0.75);
+  --suu-btn-shadow: 5px 5px 12px rgba(173, 188, 208, 0.55), -5px -5px 12px rgba(255, 255, 255, 0.92);
+  --suu-btn-active: inset 3px 3px 7px rgba(173, 188, 208, 0.58), inset -3px -3px 7px rgba(255, 255, 255, 0.88);
+  --suu-inset: linear-gradient(145deg, #dfe7f1, #edf3fa);
+  --suu-inset-border: rgba(255, 255, 255, 0.5);
+  --suu-inset-shadow: inset 4px 4px 9px rgba(172, 187, 207, 0.52), inset -4px -4px 9px rgba(255, 255, 255, 0.86);
+  --suu-icon-well: linear-gradient(145deg, rgba(255, 255, 255, 0.78), rgba(226, 234, 244, 0.78));
+  --suu-icon-well-border: rgba(255, 255, 255, 0.78);
+  --suu-icon-well-shadow: 4px 4px 10px rgba(173, 188, 208, 0.42), -4px -4px 10px rgba(255, 255, 255, 0.9);
+  --suu-input-ink: #1e293b;
+  --suu-placeholder: #94a3b8;
+  --suu-surface-rgb: 255 255 255;
+  --suu-font: "Inter", "JasmineUnicode", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+/* ============================================================
+   1. ALABASTER & SAGE
+   ============================================================ */
+html[data-theme="alabaster"],
+html:not([data-theme]) {
+  --suu-font: "Inter", "JasmineUnicode", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+html[data-theme="alabaster"][data-mode="light"],
+html:not([data-theme])[data-mode="light"],
+html:not([data-theme]):not([data-mode]) {
+  --suu-bg: #eef2f2;
+  --suu-ink-strong: #17212b;
+  --suu-ink: #1e293b;
+  --suu-ink-soft: #3f4b5c;
+  --suu-muted: #64748b;
+  --suu-faint: #8fa0b3;
+  --suu-backdrop: radial-gradient(circle at 12% 14%, rgba(198, 220, 205, 0.42) 0%, transparent 42%), radial-gradient(circle at 86% 18%, rgba(203, 213, 225, 0.4) 0%, transparent 44%), radial-gradient(circle at 74% 82%, rgba(203, 222, 208, 0.34) 0%, transparent 46%), linear-gradient(155deg, #f1f4f4 0%, #e7edf1 52%, #eef2f0 100%);
+  --suu-primary-a: #6d8f7d;
+  --suu-primary-b: #52705f;
+  --suu-primary-hover-a: #779b88;
+  --suu-primary-hover-b: #5a7b68;
+  --suu-surface-rgb: 255 255 255;
+}
+
+html[data-theme="alabaster"][data-mode="dark"],
+html:not([data-theme])[data-mode="dark"] {
+  --suu-bg: #141b1a;
+  --suu-ink-strong: #f2f8f4;
+  --suu-ink: #e3ede7;
+  --suu-ink-soft: #c4d4cb;
+  --suu-muted: #91a89d;
+  --suu-faint: #6d857a;
+  --suu-backdrop: radial-gradient(circle at 12% 14%, rgba(110, 190, 155, 0.14) 0%, transparent 42%), radial-gradient(circle at 86% 18%, rgba(148, 163, 184, 0.11) 0%, transparent 44%), radial-gradient(circle at 74% 82%, rgba(94, 174, 143, 0.1) 0%, transparent 46%), linear-gradient(155deg, #141b1a 0%, #17211f 52%, #101615 100%);
+  --suu-primary-a: #6fa98d;
+  --suu-primary-b: #3f705d;
+  --suu-primary-hover-a: #7db99c;
+  --suu-primary-hover-b: #487e68;
+  --suu-glass: linear-gradient(145deg, rgba(30, 43, 39, 0.82), rgba(20, 29, 27, 0.72));
+  --suu-glass-border: rgba(190, 230, 210, 0.09);
+  --suu-glass-shadow: 12px 14px 30px rgba(3, 9, 7, 0.62), -7px -7px 20px rgba(255, 255, 255, 0.03), inset 0 1px 0 rgba(255, 255, 255, 0.045);
+  --suu-glass-elevated: linear-gradient(150deg, rgba(34, 49, 44, 0.92), rgba(20, 29, 27, 0.86));
+  --suu-glass-elevated-border: rgba(190, 230, 210, 0.11);
+  --suu-glass-elevated-shadow: 18px 22px 44px rgba(2, 7, 5, 0.7), -8px -8px 24px rgba(255, 255, 255, 0.03), inset 0 1px 0 rgba(255, 255, 255, 0.055);
+  --suu-btn: linear-gradient(145deg, #22302c, #18221f);
+  --suu-btn-hover: linear-gradient(145deg, #293a35, #1c2824);
+  --suu-btn-border: rgba(255, 255, 255, 0.06);
+  --suu-btn-shadow: 5px 5px 13px rgba(2, 7, 5, 0.6), -4px -4px 11px rgba(255, 255, 255, 0.035);
+  --suu-btn-active: inset 4px 4px 9px rgba(2, 7, 5, 0.68), inset -3px -3px 8px rgba(255, 255, 255, 0.035);
+  --suu-inset: linear-gradient(145deg, #121918, #1c2724);
+  --suu-inset-border: rgba(255, 255, 255, 0.045);
+  --suu-inset-shadow: inset 4px 4px 10px rgba(2, 7, 5, 0.6), inset -3px -3px 9px rgba(255, 255, 255, 0.03);
+  --suu-icon-well: linear-gradient(145deg, rgba(34, 49, 44, 0.88), rgba(18, 27, 24, 0.88));
+  --suu-icon-well-border: rgba(255, 255, 255, 0.07);
+  --suu-icon-well-shadow: 4px 4px 11px rgba(2, 7, 5, 0.55), -3px -3px 9px rgba(255, 255, 255, 0.03);
+  --suu-input-ink: #e6f0ea;
+  --suu-placeholder: #769084;
+  --suu-surface-rgb: 30 42 38;
+}
+
+/* ============================================================
+   2. MIDNIGHT OBSIDIAN
+   ============================================================ */
+html[data-theme="obsidian"] {
+  --suu-font: "Sora", "MyanmarBagan", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+html[data-theme="obsidian"][data-mode="light"] {
+  --suu-bg: #eef1f6;
+  --suu-ink-strong: #141c2e;
+  --suu-ink: #1c2433;
+  --suu-ink-soft: #3a4559;
+  --suu-muted: #5f6c82;
+  --suu-faint: #8b97ab;
+  --suu-backdrop: radial-gradient(circle at 12% 14%, rgba(129, 140, 248, 0.18) 0%, transparent 42%), radial-gradient(circle at 86% 18%, rgba(56, 189, 248, 0.16) 0%, transparent 44%), radial-gradient(circle at 74% 82%, rgba(99, 102, 241, 0.12) 0%, transparent 46%), linear-gradient(155deg, #f1f3f8 0%, #e7ebf4 52%, #eef1f7 100%);
+  --suu-primary-a: #516be0;
+  --suu-primary-b: #3c53bd;
+  --suu-primary-hover-a: #5e78e9;
+  --suu-primary-hover-b: #4560cc;
+  --suu-glass: linear-gradient(145deg, rgba(255, 255, 255, 0.74), rgba(232, 237, 249, 0.52));
+  --suu-glass-border: rgba(255, 255, 255, 0.78);
+  --suu-glass-shadow: 10px 12px 26px rgba(160, 171, 200, 0.42), -8px -8px 20px rgba(255, 255, 255, 0.9);
+  --suu-glass-elevated: linear-gradient(150deg, rgba(255, 255, 255, 0.86), rgba(235, 240, 251, 0.68));
+  --suu-glass-elevated-border: rgba(255, 255, 255, 0.86);
+  --suu-glass-elevated-shadow: 16px 18px 36px rgba(145, 156, 188, 0.46), -10px -10px 26px rgba(255, 255, 255, 0.95);
+  --suu-btn: linear-gradient(145deg, #f4f6fc, #e2e7f4);
+  --suu-btn-hover: linear-gradient(145deg, #f8faff, #e8edf8);
+  --suu-btn-border: rgba(255, 255, 255, 0.8);
+  --suu-btn-shadow: 5px 5px 12px rgba(163, 173, 200, 0.55), -5px -5px 12px rgba(255, 255, 255, 0.94);
+  --suu-btn-active: inset 3px 3px 7px rgba(163, 173, 200, 0.58), inset -3px -3px 7px rgba(255, 255, 255, 0.9);
+  --suu-inset: linear-gradient(145deg, #e0e6f2, #edf1f9);
+  --suu-inset-border: rgba(255, 255, 255, 0.55);
+  --suu-inset-shadow: inset 4px 4px 9px rgba(163, 173, 200, 0.5), inset -4px -4px 9px rgba(255, 255, 255, 0.9);
+  --suu-icon-well: linear-gradient(145deg, rgba(255, 255, 255, 0.82), rgba(224, 231, 246, 0.82));
+  --suu-icon-well-border: rgba(255, 255, 255, 0.82);
+  --suu-icon-well-shadow: 4px 4px 10px rgba(163, 173, 200, 0.4), -4px -4px 10px rgba(255, 255, 255, 0.92);
+  --suu-input-ink: #1c2433;
+  --suu-placeholder: #8d99ad;
+  --suu-surface-rgb: 255 255 255;
+}
+
+html[data-theme="obsidian"][data-mode="dark"] {
+  --suu-bg: #141821;
+  --suu-ink-strong: #f4f7fc;
+  --suu-ink: #e6ebf5;
+  --suu-ink-soft: #c6d0e2;
+  --suu-muted: #93a1b9;
+  --suu-faint: #6f7d96;
+  --suu-backdrop: radial-gradient(circle at 12% 14%, rgba(56, 189, 248, 0.12) 0%, transparent 42%), radial-gradient(circle at 86% 18%, rgba(129, 140, 248, 0.12) 0%, transparent 44%), radial-gradient(circle at 74% 82%, rgba(52, 211, 153, 0.09) 0%, transparent 46%), linear-gradient(155deg, #141821 0%, #1c212e 52%, #12161f 100%);
+  --suu-primary-a: #4b7fb5;
+  --suu-primary-b: #35618f;
+  --suu-primary-hover-a: #568cc4;
+  --suu-primary-hover-b: #3c6b9b;
+  --suu-glass: linear-gradient(145deg, rgba(28, 33, 46, 0.82), rgba(20, 24, 33, 0.68));
+  --suu-glass-border: rgba(255, 255, 255, 0.075);
+  --suu-glass-shadow: 12px 14px 30px rgba(4, 7, 13, 0.62), -7px -7px 20px rgba(255, 255, 255, 0.035), inset 0 1px 0 rgba(255, 255, 255, 0.045);
+  --suu-glass-elevated: linear-gradient(150deg, rgba(33, 40, 56, 0.94), rgba(20, 24, 33, 0.88));
+  --suu-glass-elevated-border: rgba(255, 255, 255, 0.09);
+  --suu-glass-elevated-shadow: 18px 22px 44px rgba(3, 6, 12, 0.72), -8px -8px 24px rgba(255, 255, 255, 0.035), inset 0 1px 0 rgba(255, 255, 255, 0.055);
+  --suu-btn: linear-gradient(145deg, #232a39, #1a202c);
+  --suu-btn-hover: linear-gradient(145deg, #293143, #1d2431);
+  --suu-btn-border: rgba(255, 255, 255, 0.06);
+  --suu-btn-shadow: 5px 5px 13px rgba(4, 7, 12, 0.62), -4px -4px 11px rgba(255, 255, 255, 0.04);
+  --suu-btn-active: inset 4px 4px 9px rgba(4, 7, 12, 0.68), inset -3px -3px 8px rgba(255, 255, 255, 0.04);
+  --suu-inset: linear-gradient(145deg, #161b26, #1e2432);
+  --suu-inset-border: rgba(255, 255, 255, 0.045);
+  --suu-inset-shadow: inset 4px 4px 10px rgba(4, 7, 12, 0.62), inset -3px -3px 9px rgba(255, 255, 255, 0.035);
+  --suu-icon-well: linear-gradient(145deg, rgba(36, 44, 61, 0.85), rgba(23, 28, 40, 0.85));
+  --suu-icon-well-border: rgba(255, 255, 255, 0.065);
+  --suu-icon-well-shadow: 4px 4px 11px rgba(4, 7, 12, 0.55), -3px -3px 9px rgba(255, 255, 255, 0.035);
+  --suu-input-ink: #e8edf7;
+  --suu-placeholder: #6f7d96;
+  --suu-surface-rgb: 32 39 55;
+}
+
+/* ============================================================
+   3. WARM KYAT GOLD
+   ============================================================ */
+html[data-theme="gold"] {
+  --suu-font: "Nunito", "BurmeseHandwriting", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+html[data-theme="gold"][data-mode="light"] {
+  --suu-bg: #faf6ee;
+  --suu-ink-strong: #2f2618;
+  --suu-ink: #3f3524;
+  --suu-ink-soft: #524634;
+  --suu-muted: #8b7a60;
+  --suu-faint: #a99a82;
+  --suu-backdrop: radial-gradient(circle at 12% 14%, rgba(234, 179, 8, 0.16) 0%, transparent 42%), radial-gradient(circle at 86% 18%, rgba(88, 139, 155, 0.16) 0%, transparent 44%), radial-gradient(circle at 74% 82%, rgba(234, 179, 8, 0.1) 0%, transparent 46%), linear-gradient(155deg, #faf6ee 0%, #f5eedf 52%, #f8f2e6 100%);
+  --suu-primary-a: #588b9b;
+  --suu-primary-b: #44707e;
+  --suu-primary-hover-a: #6196a6;
+  --suu-primary-hover-b: #4a7886;
+  --suu-glass: linear-gradient(145deg, rgba(255, 252, 245, 0.86), rgba(246, 238, 223, 0.62));
+  --suu-glass-border: rgba(255, 250, 238, 0.9);
+  --suu-glass-shadow: 10px 12px 26px rgba(190, 170, 130, 0.32), -8px -8px 20px rgba(255, 255, 255, 0.9);
+  --suu-glass-elevated: linear-gradient(150deg, rgba(255, 253, 248, 0.94), rgba(248, 241, 228, 0.84));
+  --suu-glass-elevated-border: rgba(255, 251, 242, 0.95);
+  --suu-glass-elevated-shadow: 16px 18px 36px rgba(176, 154, 112, 0.34), -10px -10px 26px rgba(255, 255, 255, 0.95);
+  --suu-btn: linear-gradient(145deg, #fffdf8, #f2e8d7);
+  --suu-btn-hover: linear-gradient(145deg, #fffefa, #f5ecdc);
+  --suu-btn-border: rgba(255, 252, 244, 0.9);
+  --suu-btn-shadow: 5px 5px 12px rgba(190, 170, 130, 0.38), -5px -5px 12px rgba(255, 255, 255, 0.95);
+  --suu-btn-active: inset 3px 3px 7px rgba(190, 170, 130, 0.42), inset -3px -3px 7px rgba(255, 255, 255, 0.92);
+  --suu-inset: linear-gradient(145deg, #f1e7d6, #faf3e7);
+  --suu-inset-border: rgba(255, 252, 244, 0.7);
+  --suu-inset-shadow: inset 4px 4px 9px rgba(190, 172, 136, 0.36), inset -4px -4px 9px rgba(255, 255, 255, 0.9);
+  --suu-icon-well: linear-gradient(145deg, rgba(255, 253, 247, 0.9), rgba(244, 234, 216, 0.85));
+  --suu-icon-well-border: rgba(255, 251, 240, 0.9);
+  --suu-icon-well-shadow: 4px 4px 10px rgba(190, 172, 136, 0.36), -4px -4px 10px rgba(255, 255, 255, 0.92);
+  --suu-input-ink: #3f3524;
+  --suu-placeholder: #a3937a;
+  --suu-surface-rgb: 255 252 245;
+}
+
+html[data-theme="gold"][data-mode="dark"] {
+  --suu-bg: #1c1710;
+  --suu-ink-strong: #fbf3e4;
+  --suu-ink: #f1e5cf;
+  --suu-ink-soft: #d8c6a8;
+  --suu-muted: #b09f82;
+  --suu-faint: #85765f;
+  --suu-backdrop: radial-gradient(circle at 12% 14%, rgba(234, 179, 8, 0.14) 0%, transparent 42%), radial-gradient(circle at 86% 18%, rgba(88, 139, 155, 0.13) 0%, transparent 44%), radial-gradient(circle at 74% 82%, rgba(202, 138, 4, 0.09) 0%, transparent 46%), linear-gradient(155deg, #1c1710 0%, #221c13 52%, #17120c 100%);
+  --suu-primary-a: #c79a3a;
+  --suu-primary-b: #966f1d;
+  --suu-primary-hover-a: #d6aa4b;
+  --suu-primary-hover-b: #a67d27;
+  --suu-glass: linear-gradient(145deg, rgba(44, 35, 23, 0.86), rgba(27, 22, 15, 0.76));
+  --suu-glass-border: rgba(255, 222, 163, 0.09);
+  --suu-glass-shadow: 12px 14px 30px rgba(7, 4, 1, 0.64), -7px -7px 20px rgba(255, 235, 190, 0.03), inset 0 1px 0 rgba(255, 235, 190, 0.045);
+  --suu-glass-elevated: linear-gradient(150deg, rgba(52, 42, 28, 0.94), rgba(29, 23, 16, 0.88));
+  --suu-glass-elevated-border: rgba(255, 222, 163, 0.12);
+  --suu-glass-elevated-shadow: 18px 22px 44px rgba(5, 3, 1, 0.72), -8px -8px 24px rgba(255, 235, 190, 0.03), inset 0 1px 0 rgba(255, 235, 190, 0.055);
+  --suu-btn: linear-gradient(145deg, #32291c, #231c12);
+  --suu-btn-hover: linear-gradient(145deg, #3b3122, #292014);
+  --suu-btn-border: rgba(255, 235, 190, 0.07);
+  --suu-btn-shadow: 5px 5px 13px rgba(7, 4, 1, 0.62), -4px -4px 11px rgba(255, 235, 190, 0.035);
+  --suu-btn-active: inset 4px 4px 9px rgba(7, 4, 1, 0.68), inset -3px -3px 8px rgba(255, 235, 190, 0.035);
+  --suu-inset: linear-gradient(145deg, #18130d, #241d13);
+  --suu-inset-border: rgba(255, 235, 190, 0.05);
+  --suu-inset-shadow: inset 4px 4px 10px rgba(7, 4, 1, 0.62), inset -3px -3px 9px rgba(255, 235, 190, 0.03);
+  --suu-icon-well: linear-gradient(145deg, rgba(48, 38, 25, 0.9), rgba(27, 21, 14, 0.9));
+  --suu-icon-well-border: rgba(255, 235, 190, 0.07);
+  --suu-icon-well-shadow: 4px 4px 11px rgba(7, 4, 1, 0.56), -3px -3px 9px rgba(255, 235, 190, 0.03);
+  --suu-input-ink: #f3e8d4;
+  --suu-placeholder: #8f7f66;
+  --suu-surface-rgb: 42 34 23;
+}
+
+/* ============================================================
+   4. MINT FROST
+   ============================================================ */
+html[data-theme="mint"] {
+  --suu-font: "Inter", "CherryUnicode", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+html[data-theme="mint"][data-mode="light"] {
+  --suu-bg: #eef7f4;
+  --suu-ink-strong: #0f2f29;
+  --suu-ink: #143a33;
+  --suu-ink-soft: #1f4d45;
+  --suu-muted: #5a8a81;
+  --suu-faint: #84aca3;
+  --suu-backdrop: radial-gradient(circle at 12% 14%, rgba(167, 243, 208, 0.4) 0%, transparent 42%), radial-gradient(circle at 86% 18%, rgba(153, 246, 228, 0.36) 0%, transparent 44%), radial-gradient(circle at 74% 82%, rgba(110, 231, 183, 0.28) 0%, transparent 46%), linear-gradient(155deg, #f1faf7 0%, #e6f3ee 52%, #edf7f3 100%);
+  --suu-primary-a: #10b981;
+  --suu-primary-b: #047857;
+  --suu-primary-hover-a: #14c793;
+  --suu-primary-hover-b: #058a64;
+  --suu-glass: linear-gradient(145deg, rgba(255, 255, 255, 0.74), rgba(226, 243, 237, 0.5));
+  --suu-glass-border: rgba(255, 255, 255, 0.82);
+  --suu-glass-shadow: 10px 12px 26px rgba(142, 181, 168, 0.32), -8px -8px 20px rgba(255, 255, 255, 0.9);
+  --suu-glass-elevated: linear-gradient(150deg, rgba(255, 255, 255, 0.88), rgba(228, 245, 239, 0.72));
+  --suu-glass-elevated-border: rgba(255, 255, 255, 0.9);
+  --suu-glass-elevated-shadow: 16px 18px 36px rgba(130, 170, 156, 0.34), -10px -10px 26px rgba(255, 255, 255, 0.95);
+  --suu-btn: linear-gradient(145deg, #f7fdfb, #e0f0ea);
+  --suu-btn-hover: linear-gradient(145deg, #fbfffe, #e6f5f0);
+  --suu-btn-border: rgba(255, 255, 255, 0.85);
+  --suu-btn-shadow: 5px 5px 12px rgba(142, 181, 168, 0.4), -5px -5px 12px rgba(255, 255, 255, 0.95);
+  --suu-btn-active: inset 3px 3px 7px rgba(142, 181, 168, 0.44), inset -3px -3px 7px rgba(255, 255, 255, 0.92);
+  --suu-inset: linear-gradient(145deg, #dcece6, #eef8f4);
+  --suu-inset-border: rgba(255, 255, 255, 0.65);
+  --suu-inset-shadow: inset 4px 4px 9px rgba(140, 178, 165, 0.36), inset -4px -4px 9px rgba(255, 255, 255, 0.9);
+  --suu-icon-well: linear-gradient(145deg, rgba(255, 255, 255, 0.86), rgba(222, 242, 235, 0.82));
+  --suu-icon-well-border: rgba(255, 255, 255, 0.86);
+  --suu-icon-well-shadow: 4px 4px 10px rgba(140, 178, 165, 0.34), -4px -4px 10px rgba(255, 255, 255, 0.92);
+  --suu-input-ink: #12332d;
+  --suu-placeholder: #7ba39a;
+  --suu-surface-rgb: 255 255 255;
+}
+
+html[data-theme="mint"][data-mode="dark"] {
+  --suu-bg: #0f1d1b;
+  --suu-ink-strong: #ecfaf5;
+  --suu-ink: #dcf2eb;
+  --suu-ink-soft: #b8d8cf;
+  --suu-muted: #86aba2;
+  --suu-faint: #62837b;
+  --suu-backdrop: radial-gradient(circle at 12% 14%, rgba(52, 211, 153, 0.13) 0%, transparent 42%), radial-gradient(circle at 86% 18%, rgba(45, 212, 191, 0.12) 0%, transparent 44%), radial-gradient(circle at 74% 82%, rgba(16, 185, 129, 0.09) 0%, transparent 46%), linear-gradient(155deg, #0f1d1b 0%, #122624 52%, #0b1615 100%);
+  --suu-primary-a: #1fc79a;
+  --suu-primary-b: #0c8464;
+  --suu-primary-hover-a: #2ad6a8;
+  --suu-primary-hover-b: #109272;
+  --suu-glass: linear-gradient(145deg, rgba(20, 42, 38, 0.84), rgba(12, 26, 23, 0.74));
+  --suu-glass-border: rgba(180, 245, 230, 0.085);
+  --suu-glass-shadow: 12px 14px 30px rgba(2, 8, 7, 0.62), -7px -7px 20px rgba(255, 255, 255, 0.03), inset 0 1px 0 rgba(255, 255, 255, 0.045);
+  --suu-glass-elevated: linear-gradient(150deg, rgba(24, 49, 45, 0.94), rgba(12, 26, 23, 0.88));
+  --suu-glass-elevated-border: rgba(180, 245, 230, 0.11);
+  --suu-glass-elevated-shadow: 18px 22px 44px rgba(1, 6, 5, 0.72), -8px -8px 24px rgba(255, 255, 255, 0.03), inset 0 1px 0 rgba(255, 255, 255, 0.055);
+  --suu-btn: linear-gradient(145deg, #18332e, #102420);
+  --suu-btn-hover: linear-gradient(145deg, #1d3d37, #132b26);
+  --suu-btn-border: rgba(255, 255, 255, 0.06);
+  --suu-btn-shadow: 5px 5px 13px rgba(2, 8, 7, 0.62), -4px -4px 11px rgba(255, 255, 255, 0.035);
+  --suu-btn-active: inset 4px 4px 9px rgba(2, 8, 7, 0.68), inset -3px -3px 8px rgba(255, 255, 255, 0.035);
+  --suu-inset: linear-gradient(145deg, #0c1816, #152b27);
+  --suu-inset-border: rgba(255, 255, 255, 0.05);
+  --suu-inset-shadow: inset 4px 4px 10px rgba(2, 8, 7, 0.62), inset -3px -3px 9px rgba(255, 255, 255, 0.03);
+  --suu-icon-well: linear-gradient(145deg, rgba(23, 49, 44, 0.9), rgba(12, 26, 23, 0.9));
+  --suu-icon-well-border: rgba(255, 255, 255, 0.065);
+  --suu-icon-well-shadow: 4px 4px 11px rgba(2, 8, 7, 0.56), -3px -3px 9px rgba(255, 255, 255, 0.03);
+  --suu-input-ink: #def4ee;
+  --suu-placeholder: #6b9088;
+  --suu-surface-rgb: 18 38 34;
+}
+
+/* ---------- Shared theme + mode application ---------- */
+html[data-theme],
+html:not([data-theme]) {
+  background-color: var(--suu-bg);
+}
+
+html[data-theme] body,
+html:not([data-theme]) body {
+  background-color: var(--suu-bg);
+  color: var(--suu-ink);
+  font-family: var(--suu-font);
+}
+
 html[data-theme="alabaster"] body,
 html:not([data-theme]) body {
-  background-color: #e9eff6;
-  color: #1e293b;
-  font-family: "Inter", "Noto Sans Myanmar", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: "Inter", "JasmineUnicode", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
-
-html[data-theme="alabaster"] .suu-ambient-bg {
-  background:
-    radial-gradient(circle at 12% 14%, rgba(198, 220, 205, 0.42) 0%, transparent 42%),
-    radial-gradient(circle at 86% 18%, rgba(203, 213, 225, 0.4) 0%, transparent 44%),
-    radial-gradient(circle at 74% 82%, rgba(203, 222, 208, 0.34) 0%, transparent 46%),
-    linear-gradient(155deg, #f1f4f4 0%, #e7edf1 52%, #eef2f0 100%);
-}
-
-html[data-theme="alabaster"] .neu-btn-primary {
-  background: linear-gradient(145deg, #6d8f7d, #52705f);
-  box-shadow:
-    6px 8px 16px rgba(82, 112, 95, 0.3),
-    -4px -4px 12px rgba(255, 255, 255, 0.8);
-}
-
-html[data-theme="alabaster"] .neu-btn-primary:hover {
-  background: linear-gradient(145deg, #779b88, #5a7b68);
-}
-
-/* 2. Midnight Obsidian (Dark glassmorphism) */
 html[data-theme="obsidian"] body {
-  font-family: "Sora", "Inter", "Noto Sans Myanmar", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  background-color: #141821;
-  color: #e6ebf5;
+  font-family: "Sora", "MyanmarBagan", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+html[data-theme="gold"] body {
+  font-family: "Nunito", "BurmeseHandwriting", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+html[data-theme="mint"] body {
+  font-family: "Inter", "CherryUnicode", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
-html[data-theme="obsidian"] .suu-ambient-bg {
-  background:
-    radial-gradient(circle at 12% 14%, rgba(56, 189, 248, 0.12) 0%, transparent 42%),
-    radial-gradient(circle at 86% 18%, rgba(129, 140, 248, 0.12) 0%, transparent 44%),
-    radial-gradient(circle at 74% 82%, rgba(52, 211, 153, 0.09) 0%, transparent 46%),
-    linear-gradient(155deg, #141821 0%, #1c212e 52%, #12161f 100%);
+html[data-theme] .suu-ambient-bg,
+html:not([data-theme]) .suu-ambient-bg {
+  background: var(--suu-backdrop);
 }
 
-html[data-theme="obsidian"] .glass-neu {
-  background: linear-gradient(145deg, rgba(28, 33, 46, 0.82), rgba(20, 24, 33, 0.68));
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border: 1px solid rgba(255, 255, 255, 0.075);
-}
-
-html[data-theme="obsidian"] .glass-neu-elevated {
-  background: linear-gradient(150deg, rgba(33, 40, 56, 0.94), rgba(20, 24, 33, 0.88));
-  backdrop-filter: blur(22px);
-  -webkit-backdrop-filter: blur(22px);
-  border: 1px solid rgba(255, 255, 255, 0.09);
-}
-
-/* 3. Warm Kyat Gold */
-html[data-theme="kyat-gold"] body {
-  background-color: #faf6ee;
-  color: #3f3524;
-  font-family: "Nunito", "Noto Sans Myanmar", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-}
-
-html[data-theme="kyat-gold"] .suu-ambient-bg {
-  background:
-    radial-gradient(circle at 12% 14%, rgba(234, 179, 8, 0.16) 0%, transparent 42%),
-    radial-gradient(circle at 86% 18%, rgba(88, 139, 155, 0.16) 0%, transparent 44%),
-    radial-gradient(circle at 74% 82%, rgba(234, 179, 8, 0.1) 0%, transparent 46%),
-    linear-gradient(155deg, #faf6ee 0%, #f5eedf 52%, #f8f2e6 100%);
-}
-
-html[data-theme="kyat-gold"] .glass-neu {
-  background: linear-gradient(145deg, rgba(255, 252, 245, 0.86), rgba(246, 238, 223, 0.62));
-  border: 1px solid rgba(255, 250, 238, 0.9);
-  box-shadow:
-    10px 12px 26px rgba(190, 170, 130, 0.32),
-    -8px -8px 20px rgba(255, 255, 255, 0.9);
-}
-
-html[data-theme="kyat-gold"] .glass-neu-elevated {
-  background: linear-gradient(150deg, rgba(255, 253, 248, 0.94), rgba(248, 241, 228, 0.84));
-  border: 1px solid rgba(255, 251, 242, 0.95);
-  box-shadow:
-    16px 18px 36px rgba(176, 154, 112, 0.34),
-    -10px -10px 26px rgba(255, 255, 255, 0.95);
-}
-
-html[data-theme="kyat-gold"] .neu-btn {
-  background: linear-gradient(145deg, #fffdf8, #f2e8d7);
-  border: 1px solid rgba(255, 252, 244, 0.9);
-  box-shadow:
-    5px 5px 12px rgba(190, 170, 130, 0.38),
-    -5px -5px 12px rgba(255, 255, 255, 0.95);
-}
-
-html[data-theme="kyat-gold"] .neu-btn:hover {
-  background: linear-gradient(145deg, #fffefa, #f5ecdc);
-}
-
-html[data-theme="kyat-gold"] .neu-btn-primary {
-  background: linear-gradient(145deg, #588b9b, #44707e);
-  border: 1px solid rgba(255, 250, 220, 0.45);
-  color: #fffdf5;
-  box-shadow:
-    6px 8px 16px rgba(68, 112, 126, 0.3),
-    -4px -4px 12px rgba(255, 255, 255, 0.85);
-}
-
-html[data-theme="kyat-gold"] .neu-btn-primary:hover {
-  background: linear-gradient(145deg, #6196a6, #4a7886);
-}
-
-html[data-theme="kyat-gold"] .neu-inset {
-  background: linear-gradient(145deg, #f1e7d6, #faf3e7);
-  border: 1px solid rgba(255, 252, 244, 0.7);
-  box-shadow:
-    inset 4px 4px 9px rgba(190, 172, 136, 0.36),
-    inset -4px -4px 9px rgba(255, 255, 255, 0.9);
-}
-
-html[data-theme="kyat-gold"] .neu-icon-well {
-  background: linear-gradient(145deg, rgba(255, 253, 247, 0.9), rgba(244, 234, 216, 0.85));
-  border: 1px solid rgba(255, 251, 240, 0.9);
-}
-
-html[data-theme="kyat-gold"] input,
-html[data-theme="kyat-gold"] select,
-html[data-theme="kyat-gold"] textarea {
-  color: #3f3524;
-}
-
-html[data-theme="kyat-gold"] input::placeholder,
-html[data-theme="kyat-gold"] textarea::placeholder {
-  color: #a3937a;
-}
-
-html[data-theme="kyat-gold"] .text-slate-800 { color: #3f3524; }
-html[data-theme="kyat-gold"] .text-slate-900 { color: #2f2618; }
-html[data-theme="kyat-gold"] .text-slate-700 { color: #524634; }
-html[data-theme="kyat-gold"] .text-slate-600 { color: #6b5d47; }
-html[data-theme="kyat-gold"] .text-slate-500 { color: #8b7a60; }
-html[data-theme="kyat-gold"] .text-slate-400 { color: #a99a82; }
-
-/* 4. Mint Frost */
-html[data-theme="mint-frost"] body {
-  background-color: #eef7f4;
-  color: #12332d;
-  font-family: "Inter", "Noto Sans Myanmar", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-}
-
-html[data-theme="mint-frost"] .suu-ambient-bg {
-  background:
-    radial-gradient(circle at 12% 14%, rgba(167, 243, 208, 0.4) 0%, transparent 42%),
-    radial-gradient(circle at 86% 18%, rgba(153, 246, 228, 0.36) 0%, transparent 44%),
-    radial-gradient(circle at 74% 82%, rgba(110, 231, 183, 0.28) 0%, transparent 46%),
-    linear-gradient(155deg, #f1faf7 0%, #e6f3ee 52%, #edf7f3 100%);
-}
-
-html[data-theme="mint-frost"] .glass-neu {
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.74), rgba(226, 243, 237, 0.5));
+html[data-theme] .glass-neu,
+html:not([data-theme]) .glass-neu {
+  background: var(--suu-glass);
+  border: 1px solid var(--suu-glass-border);
+  box-shadow: var(--suu-glass-shadow);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(255, 255, 255, 0.82);
-  box-shadow:
-    10px 12px 26px rgba(142, 181, 168, 0.32),
-    -8px -8px 20px rgba(255, 255, 255, 0.9);
+  transition: background 0.35s ease, box-shadow 0.35s ease, border-color 0.35s ease;
 }
 
-html[data-theme="mint-frost"] .glass-neu-elevated {
-  background: linear-gradient(150deg, rgba(255, 255, 255, 0.88), rgba(228, 245, 239, 0.72));
+html[data-theme] .glass-neu-elevated,
+html:not([data-theme]) .glass-neu-elevated {
+  background: var(--suu-glass-elevated);
+  border: 1px solid var(--suu-glass-elevated-border);
+  box-shadow: var(--suu-glass-elevated-shadow);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
-  border: 1px solid rgba(255, 255, 255, 0.9);
-  box-shadow:
-    16px 18px 36px rgba(130, 170, 156, 0.34),
-    -10px -10px 26px rgba(255, 255, 255, 0.95);
 }
 
-html[data-theme="mint-frost"] .neu-btn {
-  background: linear-gradient(145deg, #f7fdfb, #e0f0ea);
-  border: 1px solid rgba(255, 255, 255, 0.85);
-  box-shadow:
-    5px 5px 12px rgba(142, 181, 168, 0.4),
-    -5px -5px 12px rgba(255, 255, 255, 0.95);
+html[data-theme] .neu-btn,
+html:not([data-theme]) .neu-btn {
+  background: var(--suu-btn);
+  border: 1px solid var(--suu-btn-border);
+  box-shadow: var(--suu-btn-shadow);
 }
 
-html[data-theme="mint-frost"] .neu-btn:hover {
-  background: linear-gradient(145deg, #fbfffe, #e6f5f0);
+html[data-theme] .neu-btn:hover,
+html:not([data-theme]) .neu-btn:hover {
+  background: var(--suu-btn-hover);
 }
 
-html[data-theme="mint-frost"] .neu-btn-primary {
-  background: linear-gradient(145deg, #10b981, #047857);
-  border: 1px solid rgba(255, 255, 255, 0.4);
-  color: #f0fdf9;
-  box-shadow:
-    6px 8px 16px rgba(4, 120, 87, 0.28),
-    -4px -4px 12px rgba(255, 255, 255, 0.85);
+html[data-theme] .neu-btn:active,
+html:not([data-theme]) .neu-btn:active {
+  box-shadow: var(--suu-btn-active);
 }
 
-html[data-theme="mint-frost"] .neu-btn-primary:hover {
-  background: linear-gradient(145deg, #14c793, #058a64);
+html[data-theme] .neu-btn-primary,
+html:not([data-theme]) .neu-btn-primary {
+  background: linear-gradient(145deg, var(--suu-primary-a), var(--suu-primary-b));
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  color: #f8fafc;
+  box-shadow: 6px 8px 16px rgba(0, 0, 0, 0.2), -4px -4px 12px rgba(255, 255, 255, 0.16);
 }
 
-html[data-theme="mint-frost"] .neu-inset {
-  background: linear-gradient(145deg, #dcece6, #eef8f4);
-  border: 1px solid rgba(255, 255, 255, 0.65);
-  box-shadow:
-    inset 4px 4px 9px rgba(140, 178, 165, 0.36),
-    inset -4px -4px 9px rgba(255, 255, 255, 0.9);
+html[data-theme] .neu-btn-primary:hover,
+html:not([data-theme]) .neu-btn-primary:hover {
+  background: linear-gradient(145deg, var(--suu-primary-hover-a), var(--suu-primary-hover-b));
 }
 
-html[data-theme="mint-frost"] .neu-icon-well {
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.86), rgba(222, 242, 235, 0.82));
-  border: 1px solid rgba(255, 255, 255, 0.86);
+html[data-theme] .neu-inset,
+html:not([data-theme]) .neu-inset {
+  background: var(--suu-inset);
+  border: 1px solid var(--suu-inset-border);
+  box-shadow: var(--suu-inset-shadow);
 }
 
-html[data-theme="mint-frost"] input,
-html[data-theme="mint-frost"] select,
-html[data-theme="mint-frost"] textarea {
-  color: #12332d;
+html[data-theme] .neu-icon-well,
+html:not([data-theme]) .neu-icon-well {
+  background: var(--suu-icon-well);
+  border: 1px solid var(--suu-icon-well-border);
+  box-shadow: var(--suu-icon-well-shadow);
 }
 
-html[data-theme="mint-frost"] input::placeholder,
-html[data-theme="mint-frost"] textarea::placeholder {
-  color: #7ba39a;
+html[data-theme] input,
+html[data-theme] select,
+html[data-theme] textarea,
+html:not([data-theme]) input,
+html:not([data-theme]) select,
+html:not([data-theme]) textarea {
+  color: var(--suu-input-ink);
 }
 
-html[data-theme="mint-frost"] .text-slate-900 { color: #0f2f29; }
-html[data-theme="mint-frost"] .text-slate-800 { color: #143a33; }
-html[data-theme="mint-frost"] .text-slate-700 { color: #1f4d45; }
-html[data-theme="mint-frost"] .text-slate-600 { color: #386860; }
-html[data-theme="mint-frost"] .text-slate-500 { color: #5a8a81; }
-html[data-theme="mint-frost"] .text-slate-400 { color: #84aca3; }
+html[data-theme] input::placeholder,
+html[data-theme] textarea::placeholder,
+html:not([data-theme]) input::placeholder,
+html:not([data-theme]) textarea::placeholder {
+  color: var(--suu-placeholder);
+}
 
-html[data-theme="mint-frost"] .tabular-nums {
-  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+html[data-theme] option,
+html:not([data-theme]) option {
+  background-color: var(--suu-bg);
+  color: var(--suu-ink);
+}
+
+html[data-theme] .text-slate-900,
+html:not([data-theme]) .text-slate-900 { color: var(--suu-ink-strong); }
+html[data-theme] .text-slate-800,
+html:not([data-theme]) .text-slate-800 { color: var(--suu-ink); }
+html[data-theme] .text-slate-700,
+html:not([data-theme]) .text-slate-700 { color: var(--suu-ink-soft); }
+html[data-theme] .text-slate-600,
+html:not([data-theme]) .text-slate-600 { color: var(--suu-ink-soft); }
+html[data-theme] .text-slate-500,
+html:not([data-theme]) .text-slate-500 { color: var(--suu-muted); }
+html[data-theme] .text-slate-400,
+html:not([data-theme]) .text-slate-400 { color: var(--suu-faint); }
+html[data-theme] .text-slate-300,
+html:not([data-theme]) .text-slate-300 { color: var(--suu-faint); }
+
+html[data-theme="mint"] .tabular-nums {
+  font-family: "JetBrains Mono", "CherryUnicode", "Inter", ui-monospace, SFMono-Regular, Menlo, monospace;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
 }
+
+html[data-mode="dark"] .bg-white { background-color: rgb(var(--suu-surface-rgb) / 0.9); }
+html[data-mode="dark"] .bg-white\/95 { background-color: rgb(var(--suu-surface-rgb) / 0.95); }
+html[data-mode="dark"] .bg-white\/90 { background-color: rgb(var(--suu-surface-rgb) / 0.92); }
+html[data-mode="dark"] .bg-white\/85 { background-color: rgb(var(--suu-surface-rgb) / 0.86); }
+html[data-mode="dark"] .bg-white\/80 { background-color: rgb(var(--suu-surface-rgb) / 0.82); }
+html[data-mode="dark"] .bg-white\/75 { background-color: rgb(var(--suu-surface-rgb) / 0.76); }
+html[data-mode="dark"] .bg-white\/70 { background-color: rgb(var(--suu-surface-rgb) / 0.72); }
+html[data-mode="dark"] .bg-white\/65 { background-color: rgb(var(--suu-surface-rgb) / 0.68); }
+html[data-mode="dark"] .bg-white\/60 { background-color: rgb(var(--suu-surface-rgb) / 0.64); }
+html[data-mode="dark"] .bg-white\/50 { background-color: rgb(var(--suu-surface-rgb) / 0.5); }

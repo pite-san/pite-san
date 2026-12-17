@@ -2,7 +2,8 @@ export type Language = 'en' | 'my';
 
 export type CurrencyCode = 'IDR' | 'MMK' | 'USD' | 'EUR' | 'THB';
 
-export type ThemeId = 'alabaster' | 'obsidian' | 'kyat-gold' | 'mint-frost';
+export type ThemeId = 'alabaster' | 'obsidian' | 'gold' | 'mint';
+export type ColorMode = 'light' | 'dark';
 
 export interface UserProfile {
   username: string;

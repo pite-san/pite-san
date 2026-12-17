@@ -296,6 +296,14 @@ export interface Translations {
   soundEffectsDesc: string;
   hapticFeedbackLabel: string;
   hapticFeedbackDesc: string;
+  languageLabel: string;
+  displayCurrencyLabel: string;
+  colorModeLabel: string;
+  colorModeSubtitle: string;
+  colorModeLightDesc: string;
+  colorModeDarkDesc: string;
+  cloudAccountSectionTitle: string;
+  openCloudAccountBtn: string;
   themeSectionTitle: string;
   themeSectionSubtitle: string;
   themeAlabaster: string;
@@ -673,16 +681,24 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     soundEffectsDesc: 'Play gentle Web Audio UI sounds and chimes.',
     hapticFeedbackLabel: 'Haptic Feedback',
     hapticFeedbackDesc: 'Subtle vibration on taps, saves and switches.',
+    languageLabel: 'Language',
+    displayCurrencyLabel: 'Display Currency',
+    colorModeLabel: 'Color Mode',
+    colorModeSubtitle: 'Light and dark modes work independently with every theme.',
+    colorModeLightDesc: 'Bright, airy surfaces',
+    colorModeDarkDesc: 'Calm, low-light surfaces',
+    cloudAccountSectionTitle: 'Cloud Sync & Account',
+    openCloudAccountBtn: 'Open Cloud Sync & Account',
     themeSectionTitle: 'Theme',
-    themeSectionSubtitle: 'Choose a palette and typography pairing.',
+    themeSectionSubtitle: 'Choose a palette and typography pairing — works in both light & dark.',
     themeAlabaster: 'Alabaster & Sage',
-    themeAlabasterDesc: 'Clean warm alabaster/slate neumorphism · Inter',
+    themeAlabasterDesc: 'Clean warm alabaster/slate neumorphism · Inter + JasmineUnicode',
     themeObsidian: 'Midnight Obsidian',
-    themeObsidianDesc: 'Deep dark glassmorphism · geometric sans',
+    themeObsidianDesc: 'Refined glassmorphic slate · Sora + MyanmarBagan',
     themeKyatGold: 'Warm Kyat Gold',
-    themeKyatGoldDesc: 'Soft cream-sand with gold/teal accents · humanist',
+    themeKyatGoldDesc: 'Soft cream-sand with gold/teal accents · Nunito + BurmeseHandwriting',
     themeMintFrost: 'Mint Frost',
-    themeMintFrostDesc: 'Cool pastel mint-ice glass with emerald · mono numbers',
+    themeMintFrostDesc: 'Cool pastel mint-ice glass with emerald · Inter + CherryUnicode',
     dataSectionTitle: 'Data & Account Management',
     dataSectionSubtitle: 'Backups, factory reset and permanent account deletion.',
     downloadOfflineData: 'Download Offline Data',
@@ -1048,16 +1064,24 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     soundEffectsDesc: 'Web Audio UI အသံများနှင့် ချိုင်းသံများကို ဖွင့်ထားမည်။',
     hapticFeedbackLabel: 'တုန်ခါမှု တုံ့ပြန်ချက်',
     hapticFeedbackDesc: 'နှိပ်ခြင်း၊ သိမ်းဆည်းခြင်းနှင့် ပြောင်းလဲခြင်းများတွင် အနည်းငယ် တုန်ခါမည်။',
+    languageLabel: 'ဘာသာစကား',
+    displayCurrencyLabel: 'ပြသငွေကြေး',
+    colorModeLabel: 'အလင်း/အမှောင် မုဒ်',
+    colorModeSubtitle: 'အလင်းမုဒ်နှင့် အမှောင်မုဒ်ကို အပြင်အဆင်တိုင်းနှင့် သီးခြားရွေးချယ်နိုင်ပါသည်။',
+    colorModeLightDesc: 'တောက်ပပြီး ပေါ့ပါးသော မျက်နှာပြင်',
+    colorModeDarkDesc: 'နူးညံ့ပြီး မျက်စိသက်သာသော မျက်နှာပြင်',
+    cloudAccountSectionTitle: 'Cloud Sync နှင့် အကောင့်',
+    openCloudAccountBtn: 'Cloud Sync နှင့် အကောင့် ဖွင့်ရန်',
     themeSectionTitle: 'အပြင်အဆင်',
-    themeSectionSubtitle: 'အရောင်နှင့် စာလုံးပုံစံ တွဲဖက်မှုကို ရွေးပါ။',
+    themeSectionSubtitle: 'အရောင်နှင့် စာလုံးပုံစံ တွဲဖက်မှုကို ရွေးပါ — အလင်း/အမှောင် နှစ်မျိုးလုံးအတွက်။',
     themeAlabaster: 'Alabaster & Sage',
-    themeAlabasterDesc: 'နွေးထွေးသော alabaster/slate neumorphism · Inter',
+    themeAlabasterDesc: 'နွေးထွေးသော alabaster/slate neumorphism · Inter + JasmineUnicode',
     themeObsidian: 'Midnight Obsidian',
-    themeObsidianDesc: 'နက်မှောင်သော glassmorphism · ဂျီဩမေတြီ sans',
+    themeObsidianDesc: 'နက်မှောင်သော glassmorphism · Sora + MyanmarBagan',
     themeKyatGold: 'Warm Kyat Gold',
-    themeKyatGoldDesc: 'နွေးထွေးသော နို့ရောင် သဲဖြူနှင့် ရွှေစိမ်းပြာ · humanist',
+    themeKyatGoldDesc: 'နွေးထွေးသော နို့ရောင် သဲဖြူနှင့် ရွှေစိမ်းပြာ · Nunito + BurmeseHandwriting',
     themeMintFrost: 'Mint Frost',
-    themeMintFrostDesc: 'အေးမြသော pastel မက်တာမှန်နှင့် မြစိမ်းရောင် · mono ဂဏန်း',
+    themeMintFrostDesc: 'အေးမြသော pastel မက်တန်မှန်နှင့် မြစိမ်းရောင် · Inter + CherryUnicode',
     dataSectionTitle: 'ဒေတာနှင့် အကောင့် စီမံခန့်ခွဲမှု',
     dataSectionSubtitle: 'အရန်သိမ်းဆည်းခြင်း၊ စက်ရုံမူလပြန်ထားခြင်းနှင့် အကောင့်အပြီးတိုင်ဖျက်ခြင်း။',
     downloadOfflineData: 'အော့ဖ်လိုင်းဒေတာ ဆွဲချရန်',

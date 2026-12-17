@@ -17,6 +17,7 @@ import {
 import { Translations } from '../../i18n/translations';
 import { GlassModal } from '../ui/GlassModal';
 import { StatementReceiptCard } from '../receipts/StatementReceiptCard';
+import { playShutterClick } from '../../utils/sounds';
 import {
   copyPngBlobToClipboard,
   downloadBlob,
@@ -109,7 +110,9 @@ export function DateRangeStatementModal({
 
   const renderBlob = async () => {
     if (!receiptRef.current) throw new Error('Statement preview is not ready');
-    return renderElementToPngBlob(receiptRef.current);
+    const blob = await renderElementToPngBlob(receiptRef.current);
+    playShutterClick();
+    return blob;
   };
 
   const filename = `pite-san-statement-${normalizedRange.start || 'start'}_${

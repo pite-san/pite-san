@@ -29,6 +29,7 @@ import {
 import {
   Account,
   AccountKind,
+  ColorMode,
   CurrencyCode,
   Language,
   PartnerLedgerEntry,
@@ -53,14 +54,18 @@ import {
 import {
   playClick,
   playCoinChime,
+  playExpensePluck,
   playPop,
   playSaveChime,
+  playSwoosh,
+  playThemeSwitch,
   setSoundEnabled as setAudioEngineEnabled,
 } from './utils/soundEffects';
 import { auth, googleProvider, isFirebaseConfigured } from './services/firebase';
 import {
   deleteUserCloudData,
   fetchWorkspaceFromCloud,
+  normalizeColorMode,
   normalizeThemeId,
   pushUserProfileToCloud,
   pushWorkspaceToCloud,
@@ -111,6 +116,7 @@ const STORAGE_CURRENCY_KEY = 'suu-buu:currency:v1';
 const STORAGE_SOUND_KEY = 'suu-buu:sound:v1';
 const STORAGE_HAPTIC_KEY = 'suu-buu:haptics:v1';
 const STORAGE_THEME_KEY = 'suu-buu:theme:v1';
+const STORAGE_MODE_KEY = 'suu-buu:mode:v1';
 const STORAGE_PROFILE_KEY = 'suu-buu:profile:v1';
 const STORAGE_ONBOARDING_KEY = 'suu-buu:onboarding-seen:v1';
 const STORAGE_REMINDER_ENABLED_KEY = 'suu-buu:reminder-enabled:v1';
@@ -217,6 +223,19 @@ function loadInitialTheme(): ThemeMode {
   return 'alabaster';
 }
 
+function loadInitialColorMode(): ColorMode {
+  try {
+    const rawMode = localStorage.getItem(STORAGE_MODE_KEY);
+    const normalized = normalizeColorMode(rawMode);
+    if (normalized) return normalized;
+    const rawTheme = localStorage.getItem(STORAGE_THEME_KEY);
+    if (rawTheme === 'obsidian' || rawTheme === 'dark') return 'dark';
+  } catch {
+    // ignore
+  }
+  return 'light';
+}
+
 const EMPTY_PROFILE: UserProfile = { username: '', phone: '', email: '' };
 
 function loadInitialProfile(): UserProfile {
@@ -238,11 +257,11 @@ function loadInitialProfile(): UserProfile {
   return EMPTY_PROFILE;
 }
 
-const THEME_META_COLORS: Record<ThemeMode, string> = {
-  alabaster: '#e9eff6',
-  obsidian: '#141821',
-  'kyat-gold': '#faf6ee',
-  'mint-frost': '#eef7f4',
+const THEME_META_COLORS: Record<ThemeMode, Record<ColorMode, string>> = {
+  alabaster: { light: '#eef2f4', dark: '#141b1a' },
+  obsidian: { light: '#eef1f6', dark: '#141821' },
+  gold: { light: '#faf6ee', dark: '#1c1710' },
+  mint: { light: '#eef7f4', dark: '#0f1d1b' },
 };
 
 interface LocalWorkspaceState {
@@ -258,6 +277,7 @@ interface LocalWorkspaceState {
   dailyReminderTime: string;
   paymentDetails: PaymentTransferDetails;
   theme: ThemeMode;
+  mode: ColorMode;
 }
 
 function workspaceFingerprints(state: LocalWorkspaceState) {
@@ -275,6 +295,7 @@ function workspaceFingerprints(state: LocalWorkspaceState) {
       dailyReminderTime: state.dailyReminderTime,
       paymentDetails: state.paymentDetails,
       theme: state.theme,
+      mode: state.mode,
     }),
   };
 }
@@ -313,6 +334,7 @@ function persistWorkspaceToLocalStorage(
     localStorage.setItem(STORAGE_SOUND_KEY, String(state.soundEnabled));
     localStorage.setItem(STORAGE_HAPTIC_KEY, String(state.hapticEnabled));
     localStorage.setItem(STORAGE_THEME_KEY, state.theme);
+    localStorage.setItem(STORAGE_MODE_KEY, state.mode);
     localStorage.setItem(
       STORAGE_REMINDER_ENABLED_KEY,
       String(state.dailyReminderEnabled)
@@ -341,6 +363,7 @@ export function App() {
   const [lang, setLang] = useState<Language>(loadInitialLang);
   const [currency, setCurrency] = useState<CurrencyCode>(loadInitialCurrency);
   const [theme, setTheme] = useState<ThemeMode>(loadInitialTheme);
+  const [colorMode, setColorMode] = useState<ColorMode>(loadInitialColorMode);
   const [profile, setProfile] = useState<UserProfile>(loadInitialProfile);
   const [soundEnabled, setSoundEnabled] = useState<boolean>(() => {
     try {
@@ -492,6 +515,7 @@ export function App() {
       dailyReminderTime: '20:00',
       paymentDetails: cleanPaymentDetails,
       theme: 'alabaster',
+      mode: 'light',
     };
     lastSyncedFingerprintRef.current = workspaceFingerprints(cleanState);
     persistWorkspaceToLocalStorage(cleanState, cleanProfile);
@@ -508,6 +532,7 @@ export function App() {
     setDailyReminderEnabled(true);
     setDailyReminderTime('20:00');
     setTheme('alabaster');
+    setColorMode('light');
     setProfile(cleanProfile);
     setFilterTab('all');
     setSearchQuery('');
@@ -530,6 +555,7 @@ export function App() {
         dailyReminderTime: '20:00',
         paymentDetails: cleanPaymentDetails,
         theme: 'alabaster' as ThemeId,
+        mode: 'light' as ColorMode,
       },
     };
   };
@@ -556,20 +582,25 @@ export function App() {
 
   useEffect(() => {
     const root = document.documentElement;
-    const isDark = theme === 'obsidian';
+    const isDark = colorMode === 'dark';
     root.dataset.theme = theme;
+    root.dataset.mode = colorMode;
     root.classList.toggle('dark', isDark);
-    root.style.colorScheme = isDark ? 'dark' : 'light';
+    root.style.colorScheme = colorMode;
     try {
       localStorage.setItem(STORAGE_THEME_KEY, theme);
+      localStorage.setItem(STORAGE_MODE_KEY, colorMode);
     } catch {
       // ignore
     }
     const themeMeta = document.querySelector('meta[name="theme-color"]');
     if (themeMeta) {
-      themeMeta.setAttribute('content', THEME_META_COLORS[theme] ?? '#e9eff6');
+      themeMeta.setAttribute(
+        'content',
+        THEME_META_COLORS[theme]?.[colorMode] ?? '#e9eff6'
+      );
     }
-  }, [theme]);
+  }, [theme, colorMode]);
 
   useEffect(() => {
     setHapticsEnabled(hapticEnabled);
@@ -710,6 +741,7 @@ export function App() {
     dailyReminderTime,
     paymentDetails,
     theme,
+    mode: colorMode,
   });
   latestLocalStateRef.current = {
     accounts,
@@ -725,6 +757,7 @@ export function App() {
     dailyReminderTime,
     paymentDetails,
     theme,
+    mode: colorMode,
   };
 
   /**
@@ -760,6 +793,10 @@ export function App() {
             data.preferences.dailyReminderTime ?? snap.dailyReminderTime,
           paymentDetails: data.preferences.paymentDetails ?? snap.paymentDetails,
           theme: normalizeThemeId(data.preferences.theme) ?? snap.theme,
+          mode:
+            normalizeColorMode(data.preferences.mode) ??
+            data.preferences.mode ??
+            snap.mode,
         }
       : {
           lang: snap.lang,
@@ -770,6 +807,7 @@ export function App() {
           dailyReminderTime: snap.dailyReminderTime,
           paymentDetails: snap.paymentDetails,
           theme: snap.theme,
+          mode: snap.mode,
         };
 
     const nextState: LocalWorkspaceState = {
@@ -798,6 +836,7 @@ export function App() {
     setDailyReminderTime(nextPrefs.dailyReminderTime);
     setPaymentDetails(nextPrefs.paymentDetails);
     setTheme(nextPrefs.theme);
+    setColorMode(nextPrefs.mode);
   };
 
   /**
@@ -825,6 +864,7 @@ export function App() {
       dailyReminderTime: prefs?.dailyReminderTime ?? '20:00',
       paymentDetails: prefs?.paymentDetails ?? DEFAULT_PAYMENT_DETAILS,
       theme: normalizeThemeId(prefs?.theme) ?? ('alabaster' as ThemeId),
+      mode: normalizeColorMode(prefs?.mode) ?? ('light' as ColorMode),
     };
 
     const nextState: LocalWorkspaceState = {
@@ -851,6 +891,7 @@ export function App() {
     setDailyReminderTime(nextPrefs.dailyReminderTime);
     setPaymentDetails(nextPrefs.paymentDetails);
     setTheme(nextPrefs.theme);
+    setColorMode(nextPrefs.mode);
   };
 
   const scheduleCloudPush = (payload: WorkspacePayload) => {
@@ -1011,6 +1052,7 @@ export function App() {
       dailyReminderTime,
       paymentDetails,
       theme,
+      mode: colorMode,
     };
     const fp = JSON.stringify(prefs);
     if (fp === lastSyncedFingerprintRef.current.preferences) return;
@@ -1025,6 +1067,7 @@ export function App() {
     dailyReminderTime,
     paymentDetails,
     theme,
+    colorMode,
     user,
   ]);
 
@@ -1066,6 +1109,7 @@ export function App() {
         dailyReminderTime,
         paymentDetails,
         theme,
+        mode: colorMode,
       },
       profile
     );
@@ -1080,6 +1124,7 @@ export function App() {
     dailyReminderTime,
     paymentDetails,
     theme,
+    mode: colorMode,
   });
 
   const handleManualSave = () => {
@@ -1659,7 +1704,11 @@ export function App() {
       if (updatedTx.type === 'income') {
         playCoinChime();
         triggerCelebration('emerald');
-      } else playSaveChime();
+      } else if (updatedTx.type === 'expense') {
+        playExpensePluck();
+      } else {
+        playSaveChime();
+      }
       return;
     }
 
@@ -1674,7 +1723,11 @@ export function App() {
     if (newTx.type === 'income') {
       playCoinChime();
       triggerCelebration('emerald');
-    } else playSaveChime();
+    } else if (newTx.type === 'expense') {
+      playExpensePluck();
+    } else {
+      playSaveChime();
+    }
   };
 
   const handleDeleteTransaction = (txId: string) => {
@@ -1928,7 +1981,7 @@ export function App() {
         };
       })
     );
-    playCoinChime();
+    playSaveChime();
     triggerCelebration('amber');
   };
 
@@ -1948,36 +2001,12 @@ export function App() {
     <div className="suu-ambient-bg min-h-dvh text-slate-800">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8 pb-20">
         <HeaderBar
-          lang={lang}
-          onChangeLang={(next) => {
-            playClick();
-            setLang(next);
-          }}
-          currency={currency}
-          onChangeCurrency={(next) => {
-            playClick();
-            setCurrency(next);
-          }}
-          canInstallPWA={Boolean(deferredPrompt)}
-          onInstallPWA={() => {
-            void handleInstallPWA();
-          }}
           onSave={handleManualSave}
-          soundEnabled={soundEnabled}
-          onToggleSound={() => {
-            const next = !soundEnabled;
-            setAudioEngineEnabled(next);
-            setSoundEnabled(next);
-            if (next) playClick();
+          colorMode={colorMode}
+          onToggleColorMode={() => {
+            playThemeSwitch();
+            setColorMode((prev) => (prev === 'dark' ? 'light' : 'dark'));
           }}
-          theme={theme}
-          onToggleTheme={() => {
-            playClick();
-            setTheme((prev) => (prev === 'obsidian' ? 'alabaster' : 'obsidian'));
-          }}
-          profileName={
-            profile.username || user?.displayName || profile.email || user?.email || ''
-          }
           notificationCount={activeNotificationCount}
           onOpenNotifications={() => {
             playClick();
@@ -2019,7 +2048,7 @@ export function App() {
                   whileTap={{ scale: 0.95 }}
                   transition={{ type: 'spring', stiffness: 520, damping: 24 }}
                   onClick={() => {
-                    playClick();
+                    playSwoosh();
                     setMainTab(item.key);
                   }}
                   className={`relative px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 transition-colors cursor-pointer ${
@@ -2675,8 +2704,28 @@ export function App() {
         }}
         theme={theme}
         onChangeTheme={(nextTheme) => {
-          playClick();
+          playThemeSwitch();
           setTheme(nextTheme);
+        }}
+        colorMode={colorMode}
+        onChangeColorMode={(nextMode) => {
+          playThemeSwitch();
+          setColorMode(nextMode);
+        }}
+        lang={lang}
+        onChangeLang={(nextLang) => {
+          playClick();
+          setLang(nextLang);
+        }}
+        currency={currency}
+        onChangeCurrency={(nextCurrency) => {
+          playClick();
+          setCurrency(nextCurrency);
+        }}
+        syncStatus={syncStatus}
+        onOpenCloudSync={() => {
+          playClick();
+          setCloudModalOpen(true);
         }}
         onDownloadBackup={handleDownloadBackup}
         onFactoryReset={handleFactoryReset}
@@ -2695,10 +2744,10 @@ export function App() {
       <AnimatePresence>
         {toastMessage && (
           <motion.div
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 10 }}
-            transition={{ duration: 0.2 }}
+            initial={{ opacity: 0, y: 26, scale: 0.82 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 16, scale: 0.88 }}
+            transition={{ type: 'spring', stiffness: 520, damping: 17, mass: 0.7 }}
             className="fixed inset-x-0 bottom-6 z-[70] flex justify-center pointer-events-none px-4"
           >
             <div className="neu-btn-primary px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold flex items-center gap-2 shadow-lg">

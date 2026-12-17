@@ -51,11 +51,12 @@ export function AccountCard({
   return (
     <motion.article
       layout
-      initial={{ opacity: 0, y: 16, scale: 0.97 }}
+      initial={{ opacity: 0, y: 18, scale: 0.95 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, scale: 0.94 }}
-      whileHover={{ y: -3 }}
-      transition={{ type: 'spring', stiffness: 320, damping: 26 }}
+      exit={{ opacity: 0, scale: 0.92 }}
+      whileHover={{ y: -4, scale: 1.012 }}
+      whileTap={{ scale: 0.985 }}
+      transition={{ type: 'spring', stiffness: 380, damping: 19, mass: 0.72 }}
       onClick={() => {
         if (isPartner) {
           onOpenLedger(account);

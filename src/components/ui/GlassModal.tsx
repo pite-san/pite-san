@@ -1,6 +1,7 @@
-import { ReactNode, useEffect } from 'react';
+import { ReactNode, useEffect, useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { X } from 'lucide-react';
+import { playSwoosh } from '../../utils/sounds';
 
 interface GlassModalProps {
   isOpen: boolean;
@@ -19,6 +20,18 @@ export function GlassModal({
   children,
   maxWidthClass = 'max-w-lg',
 }: GlassModalProps) {
+  const wasOpenRef = useRef(false);
+
+  useEffect(() => {
+    if (isOpen) {
+      playSwoosh();
+      wasOpenRef.current = true;
+    } else if (wasOpenRef.current) {
+      playSwoosh();
+      wasOpenRef.current = false;
+    }
+  }, [isOpen]);
+
   useEffect(() => {
     if (!isOpen) return;
     const handleKey = (e: KeyboardEvent) => {
@@ -44,14 +57,14 @@ export function GlassModal({
           <motion.div
             role="dialog"
             aria-modal="true"
-            initial={{ opacity: 0, y: 36, scale: 0.96 }}
+            initial={{ opacity: 0, y: 48, scale: 0.9 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 24, scale: 0.96 }}
+            exit={{ opacity: 0, y: 30, scale: 0.94 }}
             transition={{
               type: 'spring',
-              stiffness: 380,
-              damping: 30,
-              mass: 0.85,
+              stiffness: 420,
+              damping: 24,
+              mass: 0.75,
             }}
             className={`relative z-10 w-full ${maxWidthClass} glass-neu-elevated rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 max-h-[90dvh] overflow-y-auto`}
           >
