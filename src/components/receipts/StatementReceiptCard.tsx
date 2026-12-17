@@ -31,7 +31,7 @@ const cardStyle: CSSProperties = {
   background: '#ffffff',
   color: '#111827',
   fontFamily:
-    '"Plus Jakarta Sans", "Noto Sans Myanmar", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+    '"Plus Jakarta Sans", "JasmineUnicode", "Noto Sans Myanmar", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
 };
 
 const dashedRule: CSSProperties = {
@@ -56,6 +56,16 @@ export const StatementReceiptCard = forwardRef<HTMLDivElement, StatementReceiptC
     ref
   ) {
     const tr = TRANSLATIONS[lang];
+    const isBurmese = lang === 'my';
+    const receiptCardStyle: CSSProperties = {
+      ...cardStyle,
+      padding: isBurmese ? '38px 32px' : cardStyle.padding,
+      lineHeight: isBurmese ? 1.72 : 1.45,
+    };
+    const receiptRule: CSSProperties = {
+      ...dashedRule,
+      margin: isBurmese ? '22px 0' : dashedRule.margin,
+    };
     const sorted = useMemo(
       () =>
         [...transactions].sort((a, b) =>
@@ -79,7 +89,7 @@ export const StatementReceiptCard = forwardRef<HTMLDivElement, StatementReceiptC
     }, [sorted, currency]);
 
     return (
-      <div ref={ref} style={cardStyle}>
+      <div ref={ref} style={receiptCardStyle}>
         {/* Brand Header */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -118,7 +128,7 @@ export const StatementReceiptCard = forwardRef<HTMLDivElement, StatementReceiptC
           </div>
         </div>
 
-        <div style={dashedRule} />
+        <div style={receiptRule} />
 
         {/* Summary */}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '8px' }}>
@@ -179,7 +189,7 @@ export const StatementReceiptCard = forwardRef<HTMLDivElement, StatementReceiptC
           </div>
         )}
 
-        <div style={dashedRule} />
+        <div style={receiptRule} />
 
         {/* Transaction list */}
         {sorted.length === 0 ? (
@@ -229,11 +239,11 @@ export const StatementReceiptCard = forwardRef<HTMLDivElement, StatementReceiptC
                       {formatShortDate(tx.date, lang)}
                     </div>
                     <div style={{ minWidth: 0 }}>
-                      <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#1e293b', lineHeight: 1.35 }}>
+                      <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#1e293b', lineHeight: isBurmese ? 1.7 : 1.35 }}>
                         {categoryName}
                       </div>
                       {!hideDetails && (tx.note.trim() || account) && (
-                        <div style={{ marginTop: '2px', fontSize: '10.5px', color: '#64748b', lineHeight: 1.4 }}>
+                        <div style={{ marginTop: '2px', fontSize: '10.5px', color: '#64748b', lineHeight: isBurmese ? 1.68 : 1.4 }}>
                           {tx.note.trim()}
                           {tx.note.trim() && account ? ' · ' : ''}
                           {account ? getAccountDisplayName(account, tr) : ''}
@@ -266,7 +276,7 @@ export const StatementReceiptCard = forwardRef<HTMLDivElement, StatementReceiptC
           </div>
         )}
 
-        <div style={dashedRule} />
+        <div style={receiptRule} />
         <div style={{ textAlign: 'center', fontSize: '10px', color: '#94a3b8' }}>
           {tr.voucherFooterNote}
         </div>

@@ -13,6 +13,7 @@ interface MonthlyCalendarViewProps {
   transactions: Transaction[];
   currency: CurrencyCode;
   lang: Language;
+  privacyMode: boolean;
   t: Translations;
   onAddOnDay: (date: string) => void;
 }
@@ -42,6 +43,7 @@ export function MonthlyCalendarView({
   transactions,
   currency,
   lang,
+  privacyMode,
   t,
   onAddOnDay,
 }: MonthlyCalendarViewProps) {
@@ -210,7 +212,9 @@ export function MonthlyCalendarView({
                         isSelected ? 'text-rose-200' : 'text-rose-600'
                       }`}
                     >
-                      -{formatCurrency(summary.expense, currency, { compact: true })}
+                      {privacyMode
+                        ? '•••'
+                        : `-${formatCurrency(summary.expense, currency, { compact: true })}`}
                     </div>
                   )}
                   {summary.income > 0 && (
@@ -219,7 +223,9 @@ export function MonthlyCalendarView({
                         isSelected ? 'text-emerald-200' : 'text-emerald-600'
                       }`}
                     >
-                      +{formatCurrency(summary.income, currency, { compact: true })}
+                      {privacyMode
+                        ? '•••'
+                        : `+${formatCurrency(summary.income, currency, { compact: true })}`}
                     </div>
                   )}
                 </div>

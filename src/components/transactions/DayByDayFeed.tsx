@@ -27,6 +27,7 @@ interface DayByDayFeedProps {
   currency: CurrencyCode;
   lang: Language;
   selectedDate: string | null;
+  privacyMode: boolean;
   t: Translations;
   onEdit: (tx: Transaction) => void;
   onDelete: (txId: string) => void;
@@ -51,6 +52,7 @@ export function DayByDayFeed({
   currency,
   lang,
   selectedDate,
+  privacyMode,
   t,
   onEdit,
   onDelete,
@@ -159,7 +161,9 @@ export function DayByDayFeed({
                       : 'bg-slate-100/80 text-slate-600'
                   }`}
                 >
-                  {formatCurrency(group.dayNet, currency, { showPlus: true })}
+                  {privacyMode
+                    ? '••••••'
+                    : formatCurrency(group.dayNet, currency, { showPlus: true })}
                 </span>
               </div>
             </div>
@@ -242,7 +246,9 @@ export function DayByDayFeed({
                             : 'text-sky-700'
                         }`}
                       >
-                        {tx.type === 'income'
+                        {privacyMode
+                          ? '••••••'
+                          : tx.type === 'income'
                           ? formatCurrency(convertedAmount, currency, { showPlus: true })
                           : tx.type === 'expense'
                           ? formatCurrency(-convertedAmount, currency)

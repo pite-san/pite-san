@@ -24,7 +24,7 @@ const cardStyle: CSSProperties = {
   background: '#ffffff',
   color: '#111827',
   fontFamily:
-    '"Plus Jakarta Sans", "Noto Sans Myanmar", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+    '"Plus Jakarta Sans", "JasmineUnicode", "Noto Sans Myanmar", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
 };
 
 const dashedRule: CSSProperties = {
@@ -45,6 +45,7 @@ export const SplitBillReceiptCard = forwardRef<HTMLDivElement, SplitBillReceiptC
     ref
   ) {
     const vt = TRANSLATIONS[voucherLang];
+    const isBurmese = voucherLang === 'my';
     const fmt = (amountInBillCurrency: number) =>
       formatCurrency(
         convertCurrency(amountInBillCurrency, bill.currency, displayCurrency),
@@ -57,8 +58,18 @@ export const SplitBillReceiptCard = forwardRef<HTMLDivElement, SplitBillReceiptC
       paymentDetails.accountName.trim() ||
       paymentDetails.ewalletNote.trim();
 
+    const receiptCardStyle: CSSProperties = {
+      ...cardStyle,
+      padding: isBurmese ? '38px 32px' : cardStyle.padding,
+      lineHeight: isBurmese ? 1.72 : 1.45,
+    };
+    const receiptRule: CSSProperties = {
+      ...dashedRule,
+      margin: isBurmese ? '22px 0' : dashedRule.margin,
+    };
+
     return (
-      <div ref={ref} style={cardStyle}>
+      <div ref={ref} style={receiptCardStyle}>
         {/* Brand Header */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -95,10 +106,10 @@ export const SplitBillReceiptCard = forwardRef<HTMLDivElement, SplitBillReceiptC
           </div>
         </div>
 
-        <div style={dashedRule} />
+        <div style={receiptRule} />
 
         {/* Bill title & payer */}
-        <div style={{ fontSize: '22px', fontWeight: 800, lineHeight: 1.25, letterSpacing: '-0.02em' }}>
+        <div style={{ fontSize: '22px', fontWeight: 800, lineHeight: isBurmese ? 1.65 : 1.25, letterSpacing: '-0.02em' }}>
           {bill.title}
         </div>
         <div style={{ marginTop: '6px', fontSize: '12px', color: '#64748b' }}>
@@ -107,7 +118,7 @@ export const SplitBillReceiptCard = forwardRef<HTMLDivElement, SplitBillReceiptC
           {bill.splitMode === 'equal' ? vt.splitEqual : vt.splitByItem}
         </div>
 
-        <div style={{ ...dashedRule, margin: '16px 0 14px' }} />
+        <div style={{ ...receiptRule, margin: isBurmese ? '22px 0 18px' : '16px 0 14px' }} />
 
         {/* Itemized costs */}
         <div style={{ fontSize: '11px', fontWeight: 800, letterSpacing: '0.07em', textTransform: 'uppercase', color: '#64748b', marginBottom: '8px' }}>
@@ -165,7 +176,7 @@ export const SplitBillReceiptCard = forwardRef<HTMLDivElement, SplitBillReceiptC
           </span>
         </div>
 
-        <div style={{ ...dashedRule, margin: '18px 0 14px' }} />
+        <div style={{ ...receiptRule, margin: isBurmese ? '24px 0 18px' : '18px 0 14px' }} />
 
         {/* Split summary */}
         <div style={{ fontSize: '11px', fontWeight: 800, letterSpacing: '0.07em', textTransform: 'uppercase', color: '#64748b', marginBottom: '8px' }}>
@@ -199,7 +210,7 @@ export const SplitBillReceiptCard = forwardRef<HTMLDivElement, SplitBillReceiptC
                       style={{
                         fontSize: '10px',
                         fontWeight: 700,
-                        padding: '2px 7px',
+                        padding: isBurmese ? '4px 8px' : '2px 7px',
                         borderRadius: '999px',
                         background: p.paid ? '#d1fae5' : '#fef3c7',
                         color: p.paid ? '#047857' : '#92400e',
@@ -220,7 +231,7 @@ export const SplitBillReceiptCard = forwardRef<HTMLDivElement, SplitBillReceiptC
         {/* Payment Details */}
         {hasPaymentInfo && (
           <>
-            <div style={dashedRule} />
+            <div style={receiptRule} />
             <div style={{ fontSize: '11px', fontWeight: 800, letterSpacing: '0.07em', textTransform: 'uppercase', color: '#64748b', marginBottom: '8px' }}>
               {vt.voucherPaymentHeader}
             </div>
@@ -264,7 +275,7 @@ export const SplitBillReceiptCard = forwardRef<HTMLDivElement, SplitBillReceiptC
           </>
         )}
 
-        <div style={dashedRule} />
+        <div style={receiptRule} />
         <div style={{ textAlign: 'center', fontSize: '10px', color: '#94a3b8' }}>
           {vt.voucherFooterNote}
         </div>

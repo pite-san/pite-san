@@ -24,6 +24,7 @@ import {
   User as UserIcon,
   Volume2,
   VolumeX,
+  X,
 } from 'lucide-react';
 import { User } from 'firebase/auth';
 import { ColorMode, CurrencyCode, Language, ThemeId, UserProfile } from '../../types/finance';
@@ -59,10 +60,14 @@ interface SettingsModalProps {
   syncStatus: 'local' | 'syncing' | 'synced' | 'offline';
   onOpenCloudSync: () => void;
   onDownloadBackup: () => void;
+  lastBackupDate: string | null;
   onFactoryReset: () => void;
   onDeleteAccount: (password?: string) => Promise<DeleteAccountResult>;
   onOpenTutorial: () => void;
 }
+
+const BACKUP_DISMISS_KEY = 'suu-buu:backup-reminder-dismissed:v1';
+const DAY_MS = 86_400_000;
 
 const THEME_OPTIONS: {
   id: ThemeId;
@@ -126,6 +131,7 @@ export function SettingsModal({
   syncStatus,
   onOpenCloudSync,
   onDownloadBackup,
+  lastBackupDate,
   onFactoryReset,
   onDeleteAccount,
   onOpenTutorial,
@@ -141,6 +147,14 @@ export function SettingsModal({
   const [deletePassword, setDeletePassword] = useState('');
   const [needsPassword, setNeedsPassword] = useState(false);
   const [deleteError, setDeleteError] = useState('');
+  const [backupDismissedAt, setBackupDismissedAt] = useState<string | null>(() => {
+    try {
+      return localStorage.getItem(BACKUP_DISMISS_KEY);
+    } catch {
+      return null;
+    }
+  });
+  const [backupBannerHidden, setBackupBannerHidden] = useState(false);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -190,6 +204,39 @@ export function SettingsModal({
     }
   };
 
+  const nowMs = Date.now();
+  const lastBackupMs = lastBackupDate ? Date.parse(lastBackupDate) : NaN;
+  const backupAgeDays = Number.isFinite(lastBackupMs)
+    ? (nowMs - lastBackupMs) / DAY_MS
+    : Infinity;
+  const dismissedMs = backupDismissedAt ? Date.parse(backupDismissedAt) : NaN;
+  const dismissedAgeDays = Number.isFinite(dismissedMs)
+    ? (nowMs - dismissedMs) / DAY_MS
+    : Infinity;
+  const isBackupOverdue = !lastBackupDate || backupAgeDays >= 30;
+  const backupDismissedRecently = dismissedAgeDays < 30;
+  const showBackupReminder =
+    isBackupOverdue && !backupDismissedRecently && !backupBannerHidden;
+  const formattedLastBackup =
+    lastBackupDate && Number.isFinite(lastBackupMs)
+      ? new Intl.DateTimeFormat(lang === 'my' ? 'my-MM' : 'en-US', {
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric',
+        }).format(new Date(lastBackupMs))
+      : null;
+
+  const dismissBackupReminder = () => {
+    const nowIso = new Date().toISOString();
+    setBackupDismissedAt(nowIso);
+    setBackupBannerHidden(true);
+    try {
+      localStorage.setItem(BACKUP_DISMISS_KEY, nowIso);
+    } catch {
+      // ignore
+    }
+  };
+
   const toggleBase =
     'relative inline-flex h-6 w-11 items-center rounded-full transition-colors cursor-pointer shrink-0';
   const toggleKnob =
@@ -204,6 +251,45 @@ export function SettingsModal({
       maxWidthClass="max-w-2xl"
     >
       <div className="space-y-5">
+        {/* Backup reminder nudge (shown when overdue & not recently dismissed) */}
+        {showBackupReminder && (
+          <div className="rounded-2xl bg-amber-50/80 border border-amber-200/70 p-3.5 flex items-start gap-3">
+            <span className="neu-icon-well w-9 h-9 rounded-xl flex items-center justify-center text-amber-600 shrink-0">
+              <HardDriveDownload className="w-4 h-4" />
+            </span>
+            <div className="flex-1 min-w-0">
+              <div className="text-xs font-bold text-amber-800">{t.backupReminderTitle}</div>
+              <p className="text-[11px] text-amber-700/90 leading-snug mt-0.5">
+                {t.backupReminderDesc}
+              </p>
+              <p className="text-[11px] font-semibold text-amber-800 mt-1">
+                {formattedLastBackup
+                  ? `${t.backupReminderLast}: ${formattedLastBackup}`
+                  : t.backupReminderNever}
+                {lastBackupDate && isBackupOverdue ? ` · ${t.backupReminderOverdue}` : ''}
+              </p>
+              <div className="flex flex-wrap items-center gap-2 mt-2.5">
+                <button
+                  type="button"
+                  onClick={onDownloadBackup}
+                  className="neu-btn-primary px-3 py-1.5 rounded-xl text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>{t.downloadOfflineData}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={dismissBackupReminder}
+                  className="neu-btn px-3 py-1.5 rounded-xl text-[11px] font-semibold text-slate-600 flex items-center gap-1 cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                  <span>{t.backupReminderDismiss}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* User Profile */}
         <section className="glass-neu rounded-2xl p-4 sm:p-5">
           <div className="flex items-center gap-2.5 mb-3">

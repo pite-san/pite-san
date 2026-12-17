@@ -351,6 +351,40 @@ export interface Translations {
   tutorialStep4Desc: string;
   profileBadgeLabel: string;
   guestLabel: string;
+
+  // Phase 6: Quick add, insights, multi-currency, privacy & backup nudges
+  quickAdd: string;
+  recentCategories: string;
+  transferNoImpactHint: string;
+  spendingBreakdownTitle: string;
+  spendingBreakdownSubtitle: string;
+  topCategoriesLabel: string;
+  noExpensesShort: string;
+  monthlyBudgetLabel: string;
+  monthlyBudgetHint: string;
+  setMonthlyBudget: string;
+  editBudget: string;
+  saveBudget: string;
+  clearBudget: string;
+  budgetRemaining: string;
+  budgetProgress: string;
+  budgetReached: string;
+  budgetOver: string;
+  multiCurrencyNote: string;
+  currenciesLabel: string;
+  liquidShort: string;
+  owedShort: string;
+  oweShort: string;
+  privacyModeShow: string;
+  privacyModeHide: string;
+  privacyModeOn: string;
+  privacyModeOff: string;
+  backupReminderTitle: string;
+  backupReminderDesc: string;
+  backupReminderNever: string;
+  backupReminderOverdue: string;
+  backupReminderLast: string;
+  backupReminderDismiss: string;
 }
 
 export const TRANSLATIONS: Record<Language, Translations> = {
@@ -736,6 +770,39 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     tutorialStep4Desc: 'Your data syncs automatically across devices—and you can export offline backups anytime in Settings.',
     profileBadgeLabel: 'Profile',
     guestLabel: 'Guest User',
+    quickAdd: 'Quick Add',
+    recentCategories: 'Recent',
+    transferNoImpactHint:
+      'Transfers move money between your own accounts and never count as income or expenses.',
+    spendingBreakdownTitle: 'Monthly Spending',
+    spendingBreakdownSubtitle: 'Where your money went this month',
+    topCategoriesLabel: 'Top Categories',
+    noExpensesShort: 'No expenses recorded yet this month.',
+    monthlyBudgetLabel: 'Monthly Budget',
+    monthlyBudgetHint: 'Optional — set a gentle spending goal.',
+    setMonthlyBudget: 'Set a monthly budget',
+    editBudget: 'Edit',
+    saveBudget: 'Save budget',
+    clearBudget: 'Clear',
+    budgetRemaining: 'Left this month',
+    budgetProgress: 'used',
+    budgetReached: 'Goal reached — every mindful step counts.',
+    budgetOver: 'A little over — no pressure, adjust anytime.',
+    multiCurrencyNote: 'Balances are grouped by currency and never mixed together.',
+    currenciesLabel: 'currencies',
+    liquidShort: 'Liquid',
+    owedShort: 'Owed',
+    oweShort: 'Owe',
+    privacyModeShow: 'Show amounts',
+    privacyModeHide: 'Hide amounts',
+    privacyModeOn: 'Privacy mode on',
+    privacyModeOff: 'Privacy mode off',
+    backupReminderTitle: 'Backup reminder',
+    backupReminderDesc: 'Keep a safe copy of your accounts and transactions on your device.',
+    backupReminderNever: 'You have not exported a backup yet.',
+    backupReminderOverdue: 'It has been over 30 days since your last export.',
+    backupReminderLast: 'Last backup',
+    backupReminderDismiss: 'Dismiss',
   },
   my: {
     appName: 'Pite San (ပိုက်ဆံ)',
@@ -1119,5 +1186,38 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     tutorialStep4Desc: 'သင့်ဒေတာသည် စက်များကြား အလိုအလျောက် ချိတ်ဆက်ပြီး ဆက်တင်များတွင် အော့ဖ်လိုင်းအရန်ကို အချိန်မရွေး ထုတ်ယူနိုင်ပါသည်။',
     profileBadgeLabel: 'ပရိုဖိုင်',
     guestLabel: 'ဧည့်သည်အသုံးပြုသူ',
+    quickAdd: 'အမြန်ထည့်ရန်',
+    recentCategories: 'မကြာသေးမီ',
+    transferNoImpactHint:
+      'လွှဲပြောင်းမှုများသည် သင့်ကိုယ်ပိုင်စာရင်းများကြား ငွေရွှေ့ခြင်းသာဖြစ်ပြီး ဝင်ငွေ/အသုံးစရိတ်တွင် မပါဝင်ပါ။',
+    spendingBreakdownTitle: 'လစဉ် အသုံးစရိတ်',
+    spendingBreakdownSubtitle: 'ဤလအတွင်း ငွေသုံးခဲ့သည့် နေရာများ',
+    topCategoriesLabel: 'အသုံးများသော အမျိုးအစားများ',
+    noExpensesShort: 'ဤလအတွင်း အသုံးစရိတ် မှတ်တမ်း မရှိသေးပါ။',
+    monthlyBudgetLabel: 'လစဉ် ဘတ်ဂျက်',
+    monthlyBudgetHint: 'မဖြစ်မနေမဟုတ်ပါ — နူးညံ့သော သုံးစွဲရန်ပန်းတိုင် သတ်မှတ်ပါ။',
+    setMonthlyBudget: 'လစဉ် ဘတ်ဂျက် သတ်မှတ်ရန်',
+    editBudget: 'ပြင်ရန်',
+    saveBudget: 'ဘတ်ဂျက် သိမ်းရန်',
+    clearBudget: 'ရှင်းရန်',
+    budgetRemaining: 'ဤလ ကျန်ငွေ',
+    budgetProgress: 'အသုံးပြုပြီး',
+    budgetReached: 'ပန်းတိုင်ပြည့်ပြီ — သတိထားသုံးစွဲမှုတိုင်း တန်ဖိုးရှိပါသည်။',
+    budgetOver: 'အနည်းငယ် ကျော်သွားပါပြီ — ဖိအားမရှိပါ၊ အချိန်မရွေး ပြင်နိုင်ပါသည်။',
+    multiCurrencyNote: 'လက်ကျန်များကို ငွေကြေးအလိုက် ခွဲပြထားပြီး ရောနှော တွက်ချက်ထားခြင်း မရှိပါ။',
+    currenciesLabel: 'ငွေကြေး',
+    liquidShort: 'လက်ကျန်',
+    owedShort: 'ရရန်',
+    oweShort: 'ပေးရန်',
+    privacyModeShow: 'ပမာဏများ ပြရန်',
+    privacyModeHide: 'ပမာဏများ ဖျောက်ရန်',
+    privacyModeOn: 'ကိုယ်ရေးကာကွယ်မုဒ် ဖွင့်ထားသည်',
+    privacyModeOff: 'ကိုယ်ရေးကာကွယ်မုဒ် ပိတ်ထားသည်',
+    backupReminderTitle: 'အရန်သိမ်းဆည်းရန် သတိပေးချက်',
+    backupReminderDesc: 'သင့်စာရင်းများနှင့် ငွေစာရင်းမှတ်တမ်းများကို သင့်စက်ထဲတွင် လုံခြုံစွာ သိမ်းဆည်းထားပါ။',
+    backupReminderNever: 'အရန်ဖိုင် မထုတ်ယူရသေးပါ။',
+    backupReminderOverdue: 'နောက်ဆုံး အရန်ထုတ်ယူချိန်မှ ၃၀ ရက်ကျော် ကြာသွားပါပြီ။',
+    backupReminderLast: 'နောက်ဆုံး အရန်သိမ်းချိန်',
+    backupReminderDismiss: 'ပိတ်ရန်',
   },
 };

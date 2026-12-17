@@ -15,6 +15,7 @@ import {
   ColorMode,
   CurrencyCode,
   Language,
+  MonthlyBudgetSetting,
   PaymentTransferDetails,
   SplitBill,
   ThemeId,
@@ -39,6 +40,23 @@ export interface CloudPreferences {
   paymentDetails: PaymentTransferDetails;
   theme?: ThemeId | 'light' | 'dark';
   mode?: ColorMode;
+  monthlyBudget?: MonthlyBudgetSetting | null;
+}
+
+function normalizeMonthlyBudget(value: unknown): MonthlyBudgetSetting | null | undefined {
+  if (value === null) return null;
+  if (!value || typeof value !== 'object') return undefined;
+  const raw = value as { amount?: unknown; currency?: unknown };
+  if (
+    typeof raw.amount !== 'number' ||
+    !Number.isFinite(raw.amount) ||
+    raw.amount <= 0 ||
+    typeof raw.currency !== 'string' ||
+    !['IDR', 'MMK', 'USD', 'EUR', 'THB'].includes(raw.currency)
+  ) {
+    return undefined;
+  }
+  return { amount: raw.amount, currency: raw.currency as CurrencyCode };
 }
 
 export interface WorkspaceSnapshotData {
@@ -305,6 +323,7 @@ function parseWorkspaceSnapshot(
       const legacyDark = data.theme === 'obsidian' || data.theme === 'dark';
       const normalizedMode =
         normalizeColorMode(data.mode) ?? (legacyDark ? 'dark' : 'light');
+      const normalizedBudget = normalizeMonthlyBudget(data.monthlyBudget);
       result.preferences = {
         lang: data.lang,
         currency: data.currency,
@@ -317,6 +336,7 @@ function parseWorkspaceSnapshot(
         paymentDetails: data.paymentDetails,
         ...(normalizedTheme ? { theme: normalizedTheme } : {}),
         mode: normalizedMode,
+        ...(normalizedBudget !== undefined ? { monthlyBudget: normalizedBudget } : {}),
       };
     }
   });

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useAnimationControls } from 'framer-motion';
-import { Bell, Check, Moon, Save, Settings, Sun } from 'lucide-react';
+import { Bell, Check, Eye, EyeOff, Moon, Save, Settings, Sun } from 'lucide-react';
 import { ColorMode } from '../types/finance';
 import { Translations } from '../i18n/translations';
 import { playClick } from '../utils/sounds';
@@ -9,6 +9,8 @@ interface HeaderBarProps {
   onSave: () => void;
   colorMode: ColorMode;
   onToggleColorMode: () => void;
+  privacyMode: boolean;
+  onTogglePrivacy: () => void;
   notificationCount: number;
   onOpenNotifications: () => void;
   onOpenSettings: () => void;
@@ -21,6 +23,8 @@ export function HeaderBar({
   onSave,
   colorMode,
   onToggleColorMode,
+  privacyMode,
+  onTogglePrivacy,
   notificationCount,
   onOpenNotifications,
   onOpenSettings,
@@ -140,6 +144,33 @@ export function HeaderBar({
               className="flex items-center justify-center"
             >
               {justSaved ? <Check className="w-4 h-4" /> : <Save className="w-4 h-4" />}
+            </motion.span>
+          </AnimatePresence>
+        </motion.button>
+
+        <motion.button
+          whileHover={{ scale: 1.06 }}
+          whileTap={{ scale: 0.9 }}
+          transition={{ type: 'spring', stiffness: 520, damping: 20 }}
+          type="button"
+          onClick={onTogglePrivacy}
+          title={privacyMode ? t.privacyModeShow : t.privacyModeHide}
+          aria-label={privacyMode ? t.privacyModeShow : t.privacyModeHide}
+          aria-pressed={privacyMode}
+          className={`neu-btn w-9 h-9 sm:w-10 sm:h-10 rounded-2xl flex items-center justify-center cursor-pointer ${
+            privacyMode ? 'text-amber-600' : 'text-slate-700'
+          }`}
+        >
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.span
+              key={privacyMode ? 'hidden' : 'visible'}
+              initial={{ opacity: 0, scale: 0.5 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.5 }}
+              transition={{ type: 'spring', stiffness: 480, damping: 20 }}
+              className="flex items-center justify-center"
+            >
+              {privacyMode ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             </motion.span>
           </AnimatePresence>
         </motion.button>

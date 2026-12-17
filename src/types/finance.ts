@@ -147,6 +147,20 @@ export interface CurrencyMeta {
   flag: string;
 }
 
+/** Native balances grouped by currency (never mixed or converted together). */
+export interface CurrencyTotals {
+  currency: CurrencyCode;
+  liquidTotal: number;
+  owedToYou: number;
+  youOwe: number;
+  netWorth: number;
+}
+
+export interface MonthlyBudgetSetting {
+  amount: number;
+  currency: CurrencyCode;
+}
+
 // Phase 3: Split Bill & WhatsApp Voucher
 export interface PaymentTransferDetails {
   bankName: string;

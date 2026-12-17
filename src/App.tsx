@@ -31,7 +31,9 @@ import {
   AccountKind,
   ColorMode,
   CurrencyCode,
+  CurrencyTotals,
   Language,
+  MonthlyBudgetSetting,
   PartnerLedgerEntry,
   PaymentTransferDetails,
   SplitBill,
@@ -96,6 +98,7 @@ import {
   formatMonthHeading,
 } from './components/transactions/MonthlyCalendarView';
 import { CategoryBreakdownCard } from './components/transactions/CategoryBreakdownCard';
+import { MonthlyInsightsCard } from './components/transactions/MonthlyInsightsCard';
 import { SplitBillsView } from './components/split/SplitBillsView';
 import { AnimatedNumber } from './components/ui/AnimatedNumber';
 import { InstallAppBanner } from './components/InstallAppBanner';
@@ -122,6 +125,9 @@ const STORAGE_ONBOARDING_KEY = 'suu-buu:onboarding-seen:v1';
 const STORAGE_REMINDER_ENABLED_KEY = 'suu-buu:reminder-enabled:v1';
 const STORAGE_REMINDER_TIME_KEY = 'suu-buu:reminder-time:v1';
 const STORAGE_LAST_NOTIF_DATE_KEY = 'suu-buu:last-notif-date:v1';
+const STORAGE_PRIVACY_KEY = 'suu-buu:privacy:v1';
+const STORAGE_MONTHLY_BUDGET_KEY = 'suu-buu:monthly-budget:v1';
+const STORAGE_LAST_BACKUP_KEY = 'suu-buu:last-backup-date:v1';
 
 function loadInitialAccounts(): Account[] {
   try {
@@ -257,6 +263,36 @@ function loadInitialProfile(): UserProfile {
   return EMPTY_PROFILE;
 }
 
+function loadInitialMonthlyBudget(): MonthlyBudgetSetting | null {
+  try {
+    const raw = localStorage.getItem(STORAGE_MONTHLY_BUDGET_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (
+      parsed &&
+      typeof parsed === 'object' &&
+      typeof parsed.amount === 'number' &&
+      Number.isFinite(parsed.amount) &&
+      parsed.amount > 0 &&
+      typeof parsed.currency === 'string' &&
+      ['IDR', 'MMK', 'USD', 'EUR', 'THB'].includes(parsed.currency)
+    ) {
+      return { amount: parsed.amount, currency: parsed.currency as CurrencyCode };
+    }
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
+function loadInitialLastBackupDate(): string | null {
+  try {
+    return localStorage.getItem(STORAGE_LAST_BACKUP_KEY);
+  } catch {
+    return null;
+  }
+}
+
 const THEME_META_COLORS: Record<ThemeMode, Record<ColorMode, string>> = {
   alabaster: { light: '#eef2f4', dark: '#141b1a' },
   obsidian: { light: '#eef1f6', dark: '#141821' },
@@ -278,6 +314,7 @@ interface LocalWorkspaceState {
   paymentDetails: PaymentTransferDetails;
   theme: ThemeMode;
   mode: ColorMode;
+  monthlyBudget: MonthlyBudgetSetting | null;
 }
 
 function workspaceFingerprints(state: LocalWorkspaceState) {
@@ -296,6 +333,7 @@ function workspaceFingerprints(state: LocalWorkspaceState) {
       paymentDetails: state.paymentDetails,
       theme: state.theme,
       mode: state.mode,
+      monthlyBudget: state.monthlyBudget,
     }),
   };
 }
@@ -340,6 +378,14 @@ function persistWorkspaceToLocalStorage(
       String(state.dailyReminderEnabled)
     );
     localStorage.setItem(STORAGE_REMINDER_TIME_KEY, state.dailyReminderTime);
+    if (state.monthlyBudget) {
+      localStorage.setItem(
+        STORAGE_MONTHLY_BUDGET_KEY,
+        JSON.stringify(state.monthlyBudget)
+      );
+    } else {
+      localStorage.removeItem(STORAGE_MONTHLY_BUDGET_KEY);
+    }
     localStorage.setItem(STORAGE_PROFILE_KEY, JSON.stringify(profile));
   } catch {
     // ignore
@@ -396,6 +442,19 @@ export function App() {
       return '20:00';
     }
   });
+  const [privacyMode, setPrivacyMode] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(STORAGE_PRIVACY_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const [monthlyBudget, setMonthlyBudget] = useState<MonthlyBudgetSetting | null>(
+    loadInitialMonthlyBudget
+  );
+  const [lastBackupDate, setLastBackupDate] = useState<string | null>(
+    loadInitialLastBackupDate
+  );
 
   // Firebase Auth & Sync State
   const [user, setUser] = useState<User | null>(null);
@@ -516,6 +575,7 @@ export function App() {
       paymentDetails: cleanPaymentDetails,
       theme: 'alabaster',
       mode: 'light',
+      monthlyBudget: null,
     };
     lastSyncedFingerprintRef.current = workspaceFingerprints(cleanState);
     persistWorkspaceToLocalStorage(cleanState, cleanProfile);
@@ -533,6 +593,7 @@ export function App() {
     setDailyReminderTime('20:00');
     setTheme('alabaster');
     setColorMode('light');
+    setMonthlyBudget(null);
     setProfile(cleanProfile);
     setFilterTab('all');
     setSearchQuery('');
@@ -556,6 +617,7 @@ export function App() {
         paymentDetails: cleanPaymentDetails,
         theme: 'alabaster' as ThemeId,
         mode: 'light' as ColorMode,
+        monthlyBudget: null,
       },
     };
   };
@@ -689,6 +751,14 @@ export function App() {
     }
   }, [paymentDetails]);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_PRIVACY_KEY, String(privacyMode));
+    } catch {
+      // ignore
+    }
+  }, [privacyMode]);
+
   // Firebase Auth listener
   useEffect(() => {
     if (!isFirebaseConfigured || !auth) return;
@@ -742,6 +812,7 @@ export function App() {
     paymentDetails,
     theme,
     mode: colorMode,
+    monthlyBudget,
   });
   latestLocalStateRef.current = {
     accounts,
@@ -758,6 +829,7 @@ export function App() {
     paymentDetails,
     theme,
     mode: colorMode,
+    monthlyBudget,
   };
 
   /**
@@ -797,6 +869,10 @@ export function App() {
             normalizeColorMode(data.preferences.mode) ??
             data.preferences.mode ??
             snap.mode,
+          monthlyBudget:
+            data.preferences.monthlyBudget !== undefined
+              ? data.preferences.monthlyBudget
+              : snap.monthlyBudget,
         }
       : {
           lang: snap.lang,
@@ -808,6 +884,7 @@ export function App() {
           paymentDetails: snap.paymentDetails,
           theme: snap.theme,
           mode: snap.mode,
+          monthlyBudget: snap.monthlyBudget,
         };
 
     const nextState: LocalWorkspaceState = {
@@ -837,6 +914,7 @@ export function App() {
     setPaymentDetails(nextPrefs.paymentDetails);
     setTheme(nextPrefs.theme);
     setColorMode(nextPrefs.mode);
+    setMonthlyBudget(nextPrefs.monthlyBudget);
   };
 
   /**
@@ -865,6 +943,7 @@ export function App() {
       paymentDetails: prefs?.paymentDetails ?? DEFAULT_PAYMENT_DETAILS,
       theme: normalizeThemeId(prefs?.theme) ?? ('alabaster' as ThemeId),
       mode: normalizeColorMode(prefs?.mode) ?? ('light' as ColorMode),
+      monthlyBudget: prefs?.monthlyBudget ?? null,
     };
 
     const nextState: LocalWorkspaceState = {
@@ -892,6 +971,7 @@ export function App() {
     setPaymentDetails(nextPrefs.paymentDetails);
     setTheme(nextPrefs.theme);
     setColorMode(nextPrefs.mode);
+    setMonthlyBudget(nextPrefs.monthlyBudget);
   };
 
   const scheduleCloudPush = (payload: WorkspacePayload) => {
@@ -1053,6 +1133,7 @@ export function App() {
       paymentDetails,
       theme,
       mode: colorMode,
+      monthlyBudget,
     };
     const fp = JSON.stringify(prefs);
     if (fp === lastSyncedFingerprintRef.current.preferences) return;
@@ -1066,6 +1147,7 @@ export function App() {
     dailyReminderEnabled,
     dailyReminderTime,
     paymentDetails,
+    monthlyBudget,
     theme,
     colorMode,
     user,
@@ -1110,6 +1192,7 @@ export function App() {
         paymentDetails,
         theme,
         mode: colorMode,
+        monthlyBudget,
       },
       profile
     );
@@ -1125,6 +1208,7 @@ export function App() {
     paymentDetails,
     theme,
     mode: colorMode,
+    monthlyBudget,
   });
 
   const handleManualSave = () => {
@@ -1179,10 +1263,11 @@ export function App() {
   };
 
   const handleDownloadBackup = () => {
+    const nowIso = new Date().toISOString();
     const backup = {
       app: 'Pite San (ပိုက်ဆံ)',
       version: '1.0.0',
-      exportedAt: new Date().toISOString(),
+      exportedAt: nowIso,
       accounts,
       transactions,
       splitBills,
@@ -1199,11 +1284,17 @@ export function App() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `pite-san-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    link.download = `pite-san-backup-${nowIso.slice(0, 10)}.json`;
     document.body.appendChild(link);
     link.click();
     link.remove();
     URL.revokeObjectURL(url);
+    setLastBackupDate(nowIso);
+    try {
+      localStorage.setItem(STORAGE_LAST_BACKUP_KEY, nowIso);
+    } catch {
+      // ignore
+    }
     playSaveChime();
     triggerHaptic(hapticEnabled);
     showToast(t.savedToast);
@@ -1312,25 +1403,101 @@ export function App() {
     }
   };
 
-  // Financial summaries
-  const summary = useMemo(() => {
-    let liquidTotal = 0;
-    let owedToYou = 0;
-    let youOwe = 0;
+  // Financial summaries grouped strictly by native currency
+  const currencyGroups = useMemo<CurrencyTotals[]>(() => {
+    const map = new Map<CurrencyCode, CurrencyTotals>();
+    const ensure = (code: CurrencyCode): CurrencyTotals => {
+      let entry = map.get(code);
+      if (!entry) {
+        entry = {
+          currency: code,
+          liquidTotal: 0,
+          owedToYou: 0,
+          youOwe: 0,
+          netWorth: 0,
+        };
+        map.set(code, entry);
+      }
+      return entry;
+    };
 
     for (const acc of accounts) {
-      const bal = getAccountBalanceInCurrency(acc, currency);
       if (acc.kind === 'partner') {
-        if (bal > 0) owedToYou += bal;
-        else if (bal < 0) youOwe += Math.abs(bal);
+        const entries = acc.partnerEntries ?? [];
+        for (const entry of entries) {
+          const group = ensure(entry.currency);
+          if (entry.netDelta >= 0) group.owedToYou += entry.netDelta;
+          else group.youOwe += Math.abs(entry.netDelta);
+        }
+        if (entries.length === 0 && Math.abs(acc.balance) > 0.001) {
+          const group = ensure(acc.currency);
+          if (acc.balance > 0) group.owedToYou += acc.balance;
+          else group.youOwe += Math.abs(acc.balance);
+        }
       } else {
-        liquidTotal += bal;
+        ensure(acc.currency).liquidTotal += acc.balance;
       }
     }
 
-    const netWorth = liquidTotal + owedToYou - youOwe;
-    return { liquidTotal, owedToYou, youOwe, netWorth };
+    const list = Array.from(map.values());
+    for (const group of list) {
+      group.netWorth = group.liquidTotal + group.owedToYou - group.youOwe;
+    }
+    if (list.length === 0) {
+      list.push({
+        currency,
+        liquidTotal: 0,
+        owedToYou: 0,
+        youOwe: 0,
+        netWorth: 0,
+      });
+    }
+    list.sort((a, b) => {
+      if (a.currency === currency && b.currency !== currency) return -1;
+      if (b.currency === currency && a.currency !== currency) return 1;
+      return Math.abs(b.netWorth) - Math.abs(a.netWorth);
+    });
+    return list;
   }, [accounts, currency]);
+
+  const statementBalance = useMemo(
+    () =>
+      currencyGroups.reduce(
+        (sum, group) => sum + convertCurrency(group.netWorth, group.currency, currency),
+        0
+      ),
+    [currencyGroups, currency]
+  );
+
+  const monthlyBudgetAmount = useMemo(
+    () =>
+      monthlyBudget ? convertCurrency(monthlyBudget.amount, monthlyBudget.currency, currency) : 0,
+    [monthlyBudget, currency]
+  );
+
+  const recentAccountId = useMemo(() => {
+    const sorted = [...transactions].sort((a, b) =>
+      b.createdAt.localeCompare(a.createdAt)
+    );
+    for (const tx of sorted) {
+      if (accounts.some((acc) => acc.id === tx.accountId)) {
+        return tx.accountId;
+      }
+    }
+    return null;
+  }, [transactions, accounts]);
+
+  const frequentCategoryIds = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const tx of transactions) {
+      if (tx.type === 'transfer') continue;
+      counts.set(tx.categoryId, (counts.get(tx.categoryId) ?? 0) + 1);
+    }
+    return Array.from(counts.entries())
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+      .slice(0, 4)
+      .map(([id]) => id);
+  }, [transactions]);
 
   const standardAccounts = useMemo(
     () => accounts.filter((acc) => acc.kind === 'standard'),
@@ -1997,6 +2164,28 @@ export function App() {
     setTxModalOpen(true);
   };
 
+  const handleSaveMonthlyBudget = (amount: number | null) => {
+    if (amount === null || !Number.isFinite(amount) || amount <= 0) {
+      setMonthlyBudget(null);
+      try {
+        localStorage.removeItem(STORAGE_MONTHLY_BUDGET_KEY);
+      } catch {
+        // ignore
+      }
+      triggerHaptic(hapticEnabled);
+      return;
+    }
+    const next: MonthlyBudgetSetting = { amount, currency };
+    setMonthlyBudget(next);
+    try {
+      localStorage.setItem(STORAGE_MONTHLY_BUDGET_KEY, JSON.stringify(next));
+    } catch {
+      // ignore
+    }
+    playSaveChime();
+    triggerHaptic(hapticEnabled);
+  };
+
   return (
     <div className="suu-ambient-bg min-h-dvh text-slate-800">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8 pb-20">
@@ -2006,6 +2195,11 @@ export function App() {
           onToggleColorMode={() => {
             playThemeSwitch();
             setColorMode((prev) => (prev === 'dark' ? 'light' : 'dark'));
+          }}
+          privacyMode={privacyMode}
+          onTogglePrivacy={() => {
+            playClick();
+            setPrivacyMode((prev) => !prev);
           }}
           notificationCount={activeNotificationCount}
           onOpenNotifications={() => {
@@ -2123,12 +2317,22 @@ export function App() {
             >
               <SummaryHero
                 currency={currency}
-                liquidTotal={summary.liquidTotal}
-                owedToYou={summary.owedToYou}
-                youOwe={summary.youOwe}
-                netWorth={summary.netWorth}
+                groups={currencyGroups}
+                privacyMode={privacyMode}
                 t={t}
               />
+
+              <div className="mb-7">
+                <MonthlyInsightsCard
+                  transactions={monthTransactions}
+                  categories={categories}
+                  currency={currency}
+                  budgetAmount={monthlyBudgetAmount}
+                  privacyMode={privacyMode}
+                  t={t}
+                  onSaveBudget={handleSaveMonthlyBudget}
+                />
+              </div>
 
               {/* Accounts Toolbar & Grid */}
               <section className="space-y-5">
@@ -2243,6 +2447,7 @@ export function App() {
                           account={account}
                           currency={currency}
                           lang={lang}
+                          privacyMode={privacyMode}
                           t={t}
                           onEdit={(acc) => {
                             setEditingAccount(acc);
@@ -2277,6 +2482,7 @@ export function App() {
                   categories={categories}
                   currency={currency}
                   lang={lang}
+                  privacyMode={privacyMode}
                   selectedDate={null}
                   t={t}
                   onEdit={(tx) => {
@@ -2354,8 +2560,8 @@ export function App() {
                       <ArrowDownLeft className="w-4 h-4 text-emerald-600" />
                       <span>{t.monthlyIncome}</span>
                     </div>
-                    <div className="text-lg sm:text-xl font-bold text-emerald-700">
-                      <AnimatedNumber value={monthlySummary.income} currency={currency} />
+                    <div className="text-lg sm:text-xl font-bold text-emerald-700 tabular-nums">
+                      {privacyMode ? '••••••' : <AnimatedNumber value={monthlySummary.income} currency={currency} />}
                     </div>
                   </div>
 
@@ -2364,8 +2570,8 @@ export function App() {
                       <ArrowUpRight className="w-4 h-4 text-rose-600" />
                       <span>{t.monthlyExpense}</span>
                     </div>
-                    <div className="text-lg sm:text-xl font-bold text-rose-700">
-                      <AnimatedNumber value={monthlySummary.expense} currency={currency} />
+                    <div className="text-lg sm:text-xl font-bold text-rose-700 tabular-nums">
+                      {privacyMode ? '••••••' : <AnimatedNumber value={monthlySummary.expense} currency={currency} />}
                     </div>
                   </div>
 
@@ -2375,15 +2581,19 @@ export function App() {
                       <span>{t.monthlyNet}</span>
                     </div>
                     <div
-                      className={`text-lg sm:text-xl font-bold ${
+                      className={`text-lg sm:text-xl font-bold tabular-nums ${
                         monthlySummary.net >= 0 ? 'text-slate-800' : 'text-rose-700'
                       }`}
                     >
-                      <AnimatedNumber
-                        value={monthlySummary.net}
-                        currency={currency}
-                        showPlus
-                      />
+                      {privacyMode ? (
+                        '••••••'
+                      ) : (
+                        <AnimatedNumber
+                          value={monthlySummary.net}
+                          currency={currency}
+                          showPlus
+                        />
+                      )}
                     </div>
                   </div>
                 </div>
@@ -2397,6 +2607,7 @@ export function App() {
                     categories={categories}
                     currency={currency}
                     lang={lang}
+                    privacyMode={privacyMode}
                     selectedDate={null}
                     t={t}
                     onEdit={(tx) => {
@@ -2413,6 +2624,7 @@ export function App() {
                     transactions={monthTransactions}
                     categories={categories}
                     currency={currency}
+                    privacyMode={privacyMode}
                     t={t}
                   />
                 </div>
@@ -2455,6 +2667,7 @@ export function App() {
                   transactions={transactions}
                   currency={currency}
                   lang={lang}
+                  privacyMode={privacyMode}
                   t={t}
                   onAddOnDay={(date) => openNewTransactionModal(date)}
                 />
@@ -2463,6 +2676,7 @@ export function App() {
                   transactions={monthTransactions}
                   categories={categories}
                   currency={currency}
+                  privacyMode={privacyMode}
                   t={t}
                 />
               </div>
@@ -2491,6 +2705,7 @@ export function App() {
                   categories={categories}
                   currency={currency}
                   lang={lang}
+                  privacyMode={privacyMode}
                   selectedDate={selectedCalendarDate}
                   t={t}
                   onEdit={(tx) => {
@@ -2541,6 +2756,27 @@ export function App() {
         </AnimatePresence>
       </div>
 
+      {/* Quick-Add Floating Action Button — always one tap away on every view */}
+      <motion.button
+        initial={{ opacity: 0, scale: 0.5, y: 18 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        whileHover={{ scale: 1.07 }}
+        whileTap={{ scale: 0.92 }}
+        transition={{ type: 'spring', stiffness: 460, damping: 22 }}
+        type="button"
+        onClick={() => {
+          playPop();
+          openNewTransactionModal(
+            mainTab === 'calendar' ? selectedCalendarDate ?? undefined : undefined
+          );
+        }}
+        aria-label={t.quickAdd}
+        title={t.quickAdd}
+        className="suu-fab fixed bottom-5 right-5 sm:bottom-7 sm:right-7 z-50 w-14 h-14 sm:w-16 sm:h-16 rounded-full neu-btn-primary flex items-center justify-center cursor-pointer"
+      >
+        <Plus className="w-6 h-6 sm:w-7 sm:h-7" strokeWidth={2.5} />
+      </motion.button>
+
       {/* Modals */}
       <AccountFormModal
         isOpen={formOpen}
@@ -2583,6 +2819,8 @@ export function App() {
         accounts={accounts}
         categories={categories}
         currency={currency}
+        recentAccountId={recentAccountId}
+        frequentCategoryIds={frequentCategoryIds}
         t={t}
         onSave={handleSaveTransaction}
         onDelete={handleDeleteTransaction}
@@ -2669,7 +2907,7 @@ export function App() {
         accounts={accounts}
         categories={categories}
         currency={currency}
-        balance={summary.netWorth}
+        balance={statementBalance}
         defaultMonth={activeMonth}
         lang={lang}
         t={t}
@@ -2728,6 +2966,7 @@ export function App() {
           setCloudModalOpen(true);
         }}
         onDownloadBackup={handleDownloadBackup}
+        lastBackupDate={lastBackupDate}
         onFactoryReset={handleFactoryReset}
         onDeleteAccount={handleDeleteUserAccount}
         onOpenTutorial={() => {

@@ -32,6 +32,8 @@ interface TransactionFormModalProps {
   accounts: Account[];
   categories: TransactionCategory[];
   currency: CurrencyCode;
+  recentAccountId?: string | null;
+  frequentCategoryIds?: string[];
   t: Translations;
   onSave: (payload: Omit<Transaction, 'id' | 'createdAt'> & { id?: string }) => void;
   onDelete?: (txId: string) => void;
@@ -46,6 +48,8 @@ export function TransactionFormModal({
   accounts,
   categories,
   currency,
+  recentAccountId,
+  frequentCategoryIds,
   t,
   onSave,
   onDelete,
@@ -70,15 +74,34 @@ export function TransactionFormModal({
     return categories.filter((c) => c.kind === type || c.kind === 'both');
   }, [categories, type]);
 
+  const quickCategories = useMemo(() => {
+    if (!frequentCategoryIds || frequentCategoryIds.length === 0) return [];
+    const seen = new Set<string>();
+    const result: TransactionCategory[] = [];
+    for (const id of frequentCategoryIds) {
+      if (seen.has(id)) continue;
+      const cat = categories.find((c) => c.id === id);
+      if (!cat) continue;
+      seen.add(id);
+      result.push(cat);
+      if (result.length >= 4) break;
+    }
+    return result;
+  }, [frequentCategoryIds, categories]);
+
   useEffect(() => {
     if (!isOpen) return;
     setConfirmDelete(false);
     setErrorMsg('');
 
     const standardAcc = accounts.find((a) => a.kind === 'standard') ?? accounts[0];
+    const preferredAccount =
+      (recentAccountId ? accounts.find((a) => a.id === recentAccountId) : undefined) ??
+      standardAcc ??
+      accounts[0];
     const secondAcc =
-      accounts.find((a) => a.id !== standardAcc?.id && a.kind === 'partner') ??
-      accounts.find((a) => a.id !== standardAcc?.id) ??
+      accounts.find((a) => a.id !== preferredAccount?.id && a.kind === 'partner') ??
+      accounts.find((a) => a.id !== preferredAccount?.id) ??
       accounts[0];
 
     if (editingTransaction) {
@@ -99,7 +122,7 @@ export function TransactionFormModal({
     } else {
       setType('expense');
       setAmountInput('');
-      setAccountId(standardAcc?.id ?? '');
+      setAccountId(preferredAccount?.id ?? '');
       setToAccountId(secondAcc?.id ?? '');
       const firstExpenseCat =
         categories.find((c) => c.kind === 'expense' || c.kind === 'both') ?? categories[0];
@@ -107,7 +130,7 @@ export function TransactionFormModal({
       setDate(defaultDate || new Date().toISOString().slice(0, 10));
       setNote('');
     }
-  }, [isOpen, editingTransaction, defaultDate, currency]);
+  }, [isOpen, editingTransaction, defaultDate, currency, recentAccountId]);
 
   // Keep categoryId valid when switching between expense and income
   useEffect(() => {
@@ -161,6 +184,48 @@ export function TransactionFormModal({
       maxWidthClass="max-w-lg"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
+        {/* Smart Defaults: one-tap recent category presets */}
+        {!editingTransaction && quickCategories.length > 0 && (
+          <div>
+            <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-400 mb-1.5">
+              {t.recentCategories}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {quickCategories.map((cat) => {
+                const style = ACCENT_STYLES[cat.accent] || ACCENT_STYLES.slate;
+                const active =
+                  categoryId === cat.id && type !== 'transfer' && (cat.kind === type || cat.kind === 'both');
+                return (
+                  <motion.button
+                    key={cat.id}
+                    whileTap={{ scale: 0.95 }}
+                    type="button"
+                    onClick={() => {
+                      if (cat.kind === 'income') setType('income');
+                      else if (cat.kind === 'expense') setType('expense');
+                      else if (type === 'transfer') setType('expense');
+                      setCategoryId(cat.id);
+                      setErrorMsg('');
+                    }}
+                    className={`px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 border transition-all cursor-pointer ${
+                      active
+                        ? 'bg-white/95 border-slate-700 shadow-xs text-slate-800'
+                        : 'neu-btn border-transparent text-slate-700'
+                    }`}
+                  >
+                    <span
+                      className={`w-5 h-5 rounded-full bg-gradient-to-br ${style.iconBg} ${style.iconText} flex items-center justify-center shrink-0`}
+                    >
+                      <CategoryIcon name={cat.icon} className="w-3 h-3" />
+                    </span>
+                    <span>{getCategoryDisplayName(cat, t)}</span>
+                  </motion.button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         {/* Transaction Type Tabs */}
         <div className="neu-inset p-1 rounded-2xl grid grid-cols-3 gap-1">
           {(
@@ -197,6 +262,13 @@ export function TransactionFormModal({
             );
           })}
         </div>
+
+        {type === 'transfer' && (
+          <div className="flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-sky-50/75 border border-sky-200/70 text-xs text-sky-800">
+            <ArrowLeftRight className="w-4 h-4 shrink-0 text-sky-600" />
+            <span>{t.transferNoImpactHint}</span>
+          </div>
+        )}
 
         {/* Amount & Date */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

@@ -16,6 +16,7 @@ interface CategoryBreakdownCardProps {
   transactions: Transaction[];
   categories: TransactionCategory[];
   currency: CurrencyCode;
+  privacyMode: boolean;
   t: Translations;
 }
 
@@ -23,6 +24,7 @@ export function CategoryBreakdownCard({
   transactions,
   categories,
   currency,
+  privacyMode,
   t,
 }: CategoryBreakdownCardProps) {
   const { slices, totalExpense } = useMemo(() => {
@@ -141,7 +143,11 @@ export function CategoryBreakdownCard({
                   {t.totalSpentLabel}
                 </span>
                 <span className="text-sm sm:text-base font-bold text-slate-800 mt-0.5 leading-tight">
-                  <AnimatedNumber value={totalExpense} currency={currency} />
+                  {privacyMode ? (
+                    '••••••'
+                  ) : (
+                    <AnimatedNumber value={totalExpense} currency={currency} />
+                  )}
                 </span>
               </div>
             </div>
@@ -168,7 +174,7 @@ export function CategoryBreakdownCard({
 
                   <div className="flex items-center gap-2 shrink-0 tabular-nums">
                     <span className="font-bold text-slate-800">
-                      {formatCurrency(slice.amount, currency)}
+                      {privacyMode ? '••••••' : formatCurrency(slice.amount, currency)}
                     </span>
                     <span className="text-[11px] font-semibold text-slate-500 w-11 text-right">
                       {slice.pct.toFixed(1)}%

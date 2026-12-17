@@ -60,8 +60,69 @@
 
   /* Ensure Myanmar script diacritics have comfortable vertical breathing room */
   html[lang="my"] body {
-    line-height: 1.65;
+    line-height: 1.72;
   }
+}
+
+/* ============================================================
+   Burmese (lang="my") Typography & Readability
+   Extra vertical breathing room so vowels, subscripts and tall
+   ascenders never clip — including BurmeseHandwriting.
+   ============================================================ */
+html[lang="my"] button,
+html[lang="my"] [role="switch"],
+html[lang="my"] .neu-btn,
+html[lang="my"] .neu-btn-primary {
+  line-height: 1.65;
+}
+
+html[lang="my"] input,
+html[lang="my"] select,
+html[lang="my"] textarea {
+  line-height: 1.6;
+}
+
+html[lang="my"] .leading-none,
+html[lang="my"] .leading-tight,
+html[lang="my"] .leading-snug,
+html[lang="my"] .leading-relaxed {
+  line-height: 1.7;
+}
+
+html[lang="my"] .rounded-full {
+  line-height: 1.68;
+}
+
+/* Slightly taller vertical padding for pills, buttons, tabs & badges */
+html[lang="my"] button[class~="py-0.5"],
+html[lang="my"] .rounded-full[class~="py-0.5"] {
+  padding-top: 0.3rem;
+  padding-bottom: 0.3rem;
+}
+html[lang="my"] button[class~="py-1"],
+html[lang="my"] .rounded-full[class~="py-1"] {
+  padding-top: 0.4rem;
+  padding-bottom: 0.4rem;
+}
+html[lang="my"] button[class~="py-1.5"],
+html[lang="my"] .rounded-full[class~="py-1.5"] {
+  padding-top: 0.52rem;
+  padding-bottom: 0.52rem;
+}
+html[lang="my"] button[class~="py-2"],
+html[lang="my"] .rounded-full[class~="py-2"] {
+  padding-top: 0.64rem;
+  padding-bottom: 0.64rem;
+}
+html[lang="my"] button[class~="py-2.5"],
+html[lang="my"] .rounded-full[class~="py-2.5"] {
+  padding-top: 0.78rem;
+  padding-bottom: 0.78rem;
+}
+html[lang="my"] button[class~="py-3"],
+html[lang="my"] .rounded-full[class~="py-3"] {
+  padding-top: 0.9rem;
+  padding-bottom: 0.9rem;
 }
 
 /* Soft ambient backdrop blobs for glassmorphic depth */

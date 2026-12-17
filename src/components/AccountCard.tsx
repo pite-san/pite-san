@@ -20,6 +20,7 @@ interface AccountCardProps {
   account: Account;
   currency: CurrencyCode;
   lang: Language;
+  privacyMode: boolean;
   t: Translations;
   onEdit: (account: Account) => void;
   onAdjust: (account: Account) => void;
@@ -30,6 +31,7 @@ export function AccountCard({
   account,
   currency,
   lang,
+  privacyMode,
   t,
   onEdit,
   onAdjust,
@@ -126,10 +128,14 @@ export function AccountCard({
                 : 'text-slate-800'
             }`}
           >
-            <AnimatedNumber
-              value={isPartner ? Math.abs(balance) : balance}
-              currency={currency}
-            />
+            {privacyMode ? (
+              <span className="tabular-nums">{'••••••'}</span>
+            ) : (
+              <AnimatedNumber
+                value={isPartner ? Math.abs(balance) : balance}
+                currency={currency}
+              />
+            )}
           </div>
 
           {isPartner && (
