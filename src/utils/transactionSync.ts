@@ -16,6 +16,12 @@ function applyDeltaToAccount(
   const now = new Date().toISOString();
 
   if (account.kind === 'partner') {
+    // Gifts are never debts: even if a stale/imported transaction points at a
+    // partner account, never write a partner ledger entry for it.
+    if (tx.isGift) {
+      return account;
+    }
+
     const entryId = getPartnerEntryId(tx.id, role);
     const existingEntries = account.partnerEntries ?? [];
 

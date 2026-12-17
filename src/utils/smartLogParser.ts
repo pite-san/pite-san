@@ -1002,20 +1002,24 @@ function resolveAccounts(
   tokens: TextToken[],
   type: TransactionType,
   accounts: Account[],
-  recentAccountId?: string | null
+  recentAccountId?: string | null,
+  isGift = false
 ): {
   accountId: string | null;
   toAccountId: string | null;
   accountMatched: boolean;
   ranges: TextRange[];
 } {
-  const fallbackAccountId =
-    (recentAccountId && accounts.some((account) => account.id === recentAccountId)
-      ? recentAccountId
-      : null) ??
-    accounts.find((account) => account.kind === 'standard')?.id ??
-    accounts[0]?.id ??
-    null;
+  const standardAccountId =
+    accounts.find((account) => account.kind === 'standard')?.id ?? null;
+  const recentAccount = recentAccountId
+    ? accounts.find((account) => account.id === recentAccountId)
+    : undefined;
+  const fallbackAccountId = isGift
+    ? recentAccount?.kind === 'standard'
+      ? recentAccount.id
+      : standardAccountId ?? accounts[0]?.id ?? null
+    : recentAccount?.id ?? standardAccountId ?? accounts[0]?.id ?? null;
 
   const ranges = mentions.map((mention) => ({
     start: mention.start,
@@ -1037,7 +1041,24 @@ function resolveAccounts(
   }));
 
   if (type !== 'transfer') {
-    const best = [...withPrep].sort((a, b) => b.score - a.score)[0];
+    // Gift entries must never be linked to partner accounts: prefer an explicit
+    // standard account mention, otherwise fall back to the personal default.
+    const candidates = isGift
+      ? withPrep.filter(
+          (mention) =>
+            accounts.find((account) => account.id === mention.accountId)?.kind ===
+            'standard'
+        )
+      : withPrep;
+    if (candidates.length === 0) {
+      return {
+        accountId: fallbackAccountId,
+        toAccountId: null,
+        accountMatched: false,
+        ranges,
+      };
+    }
+    const best = [...candidates].sort((a, b) => b.score - a.score)[0];
     return {
       accountId: best.accountId,
       toAccountId: null,
@@ -1224,7 +1245,8 @@ export function parseSmartLog(
     tokens,
     typeInfo.type,
     options.accounts,
-    options.recentAccountId
+    options.recentAccountId,
+    giftInfo.isGift
   );
 
   const removedRanges: TextRange[] = [...accountInfo.ranges, ...dateRanges];
