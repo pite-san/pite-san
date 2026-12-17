@@ -103,6 +103,7 @@ import { SplitBillsView } from './components/split/SplitBillsView';
 import { AnimatedNumber } from './components/ui/AnimatedNumber';
 import { InstallAppBanner } from './components/InstallAppBanner';
 import { CelebrationBurst } from './components/CelebrationBurst';
+import { FestivalAmbient } from './components/FestivalAmbient';
 import { BeforeInstallPromptEvent } from './utils/pwa';
 
 type MainTab = 'accounts' | 'transactions' | 'calendar' | 'split';
@@ -118,6 +119,7 @@ const STORAGE_LANG_KEY = 'suu-buu:lang:v1';
 const STORAGE_CURRENCY_KEY = 'suu-buu:currency:v1';
 const STORAGE_SOUND_KEY = 'suu-buu:sound:v1';
 const STORAGE_HAPTIC_KEY = 'suu-buu:haptics:v1';
+const STORAGE_SEASONAL_KEY = 'suu-buu:seasonal-effects:v1';
 const STORAGE_THEME_KEY = 'suu-buu:theme:v1';
 const STORAGE_MODE_KEY = 'suu-buu:mode:v1';
 const STORAGE_PROFILE_KEY = 'suu-buu:profile:v1';
@@ -427,6 +429,14 @@ export function App() {
       return true;
     }
   });
+  const [seasonalEffectsEnabled, setSeasonalEffectsEnabled] = useState<boolean>(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_SEASONAL_KEY);
+      return raw === null ? true : raw === 'true';
+    } catch {
+      return true;
+    }
+  });
   const [dailyReminderEnabled, setDailyReminderEnabled] = useState<boolean>(() => {
     try {
       const raw = localStorage.getItem(STORAGE_REMINDER_ENABLED_KEY);
@@ -589,6 +599,7 @@ export function App() {
     setCurrency('IDR');
     setSoundEnabled(true);
     setHapticEnabled(true);
+    setSeasonalEffectsEnabled(true);
     setDailyReminderEnabled(true);
     setDailyReminderTime('20:00');
     setTheme('alabaster');
@@ -672,6 +683,14 @@ export function App() {
       // ignore
     }
   }, [hapticEnabled]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_SEASONAL_KEY, String(seasonalEffectsEnabled));
+    } catch {
+      // ignore
+    }
+  }, [seasonalEffectsEnabled]);
 
   useEffect(() => {
     try {
@@ -2188,6 +2207,7 @@ export function App() {
 
   return (
     <div className="suu-ambient-bg min-h-dvh text-slate-800">
+      <FestivalAmbient enabled={seasonalEffectsEnabled} />
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8 pb-20">
         <HeaderBar
           onSave={handleManualSave}
@@ -2939,6 +2959,12 @@ export function App() {
             triggerHaptic(true);
             playClick();
           }
+        }}
+        seasonalEffectsEnabled={seasonalEffectsEnabled}
+        onToggleSeasonalEffects={() => {
+          setSeasonalEffectsEnabled((prev) => !prev);
+          if (hapticEnabled) triggerHaptic(true);
+          playClick();
         }}
         theme={theme}
         onChangeTheme={(nextTheme) => {

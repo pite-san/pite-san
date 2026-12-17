@@ -50,6 +50,7 @@
     color: #1e293b;
     min-height: 100dvh;
     overflow-x: hidden;
+    overscroll-behavior-y: none;
     -webkit-tap-highlight-color: transparent;
     transition: background-color 0.35s ease, color 0.35s ease;
   }
@@ -902,3 +903,270 @@ html[data-mode="dark"] .bg-white\/70 { background-color: rgb(var(--suu-surface-r
 html[data-mode="dark"] .bg-white\/65 { background-color: rgb(var(--suu-surface-rgb) / 0.68); }
 html[data-mode="dark"] .bg-white\/60 { background-color: rgb(var(--suu-surface-rgb) / 0.64); }
 html[data-mode="dark"] .bg-white\/50 { background-color: rgb(var(--suu-surface-rgb) / 0.5); }
+
+/* ============================================================
+   Touch & Mobile Polish — zoom prevention, tap highlights, focus
+   ============================================================ */
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+a,
+[role="button"] {
+  -webkit-user-select: none;
+  user-select: none;
+  outline: none;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[role="button"]:focus-visible {
+  outline: 2px solid var(--accent-color, #588b9b);
+  outline-offset: 2px;
+}
+
+button,
+a,
+[role="button"],
+[role="switch"],
+input,
+select,
+textarea {
+  touch-action: manipulation;
+}
+
+@media (max-width: 768px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+/* Smooth GPU-composited motion & clean rounded-layer rendering */
+.glass-neu,
+.glass-neu-elevated {
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  isolation: isolate;
+  will-change: transform;
+}
+
+.neu-btn,
+.neu-btn-primary {
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  will-change: transform;
+}
+
+button,
+a[role="button"],
+[role="button"] {
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+
+/* ============================================================
+   Festival Ambient Layer — subtle, non-interactive, seasonal
+   ============================================================ */
+.festival-ambient {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  overflow: hidden;
+  contain: strict;
+}
+
+.festival-particle {
+  position: absolute;
+  display: block;
+  border-radius: 9999px;
+  will-change: transform, opacity;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+/* Christmas: delicate slow frosted snowflakes */
+.festival-ambient--christmas .festival-particle {
+  background: radial-gradient(circle at 35% 35%, rgba(255, 255, 255, 0.95), rgba(220, 238, 255, 0.4));
+  box-shadow: 0 0 7px rgba(255, 255, 255, 0.55);
+  animation-name: festival-snowfall;
+  filter: blur(0.2px);
+}
+
+/* New Year: champagne / gold shimmer sparkles */
+.festival-ambient--newyear .festival-particle {
+  background: radial-gradient(circle, var(--particle-color) 0%, transparent 70%);
+  box-shadow: 0 0 8px var(--particle-color);
+  animation-name: festival-shimmer;
+  animation-timing-function: ease-in-out;
+}
+
+/* Independence Day: soft muted tricolor ambient particles */
+.festival-ambient--independence .festival-particle {
+  background: radial-gradient(circle, var(--particle-color) 0%, transparent 72%);
+  filter: saturate(0.72);
+  animation-name: festival-drift-fade;
+  animation-timing-function: ease-in-out;
+}
+
+/* Chinese New Year: soft floating warm gold / crimson lantern embers */
+.festival-ambient--cny .festival-particle {
+  background: radial-gradient(circle at 45% 45%, var(--particle-color) 0%, transparent 72%);
+  box-shadow: 0 0 10px var(--particle-color);
+  animation-name: festival-rise;
+  animation-timing-function: ease-in-out;
+}
+
+/* Thingyan: glassy water droplets / translucent falling rain */
+.festival-ambient--thingyan .festival-particle {
+  border-radius: 9999px;
+  background: linear-gradient(to bottom, rgba(220, 242, 255, 0.12), rgba(210, 236, 255, 0.72));
+  box-shadow: 0 0 4px rgba(200, 232, 255, 0.35);
+  animation-name: festival-rain;
+  animation-timing-function: ease-in;
+}
+
+/* Martyrs' Day: calm, respectful, slow breathing soft-white candle glow */
+.festival-ambient--martyrs .festival-particle {
+  background: radial-gradient(circle, var(--particle-color) 0%, transparent 68%);
+  filter: blur(7px);
+  animation-name: festival-breathe;
+  animation-timing-function: ease-in-out;
+}
+
+/* Thadingyut: slow-floating warm amber lantern glows drifting upward */
+.festival-ambient--thadingyut .festival-particle {
+  background: radial-gradient(circle, var(--particle-color) 0%, rgba(246, 184, 92, 0.28) 42%, transparent 72%);
+  box-shadow: 0 0 16px rgba(246, 184, 92, 0.4);
+  filter: blur(1px);
+  animation-name: festival-lantern-rise;
+  animation-timing-function: ease-in-out;
+}
+
+/* Tazaungdaing: soft twinkling golden starlights / firefly motes */
+.festival-ambient--tazaungdaing .festival-particle {
+  background: radial-gradient(circle, var(--particle-color) 0%, transparent 68%);
+  box-shadow: 0 0 8px var(--particle-color);
+  animation-name: festival-twinkle;
+  animation-timing-function: ease-in-out;
+}
+
+@keyframes festival-snowfall {
+  0% {
+    transform: translate3d(0, -10vh, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(calc(var(--drift) * 0.55), 50vh, 0) rotate(140deg);
+  }
+  100% {
+    transform: translate3d(var(--drift), 110vh, 0) rotate(280deg);
+  }
+}
+
+@keyframes festival-shimmer {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(0.55);
+    opacity: 0.08;
+  }
+  50% {
+    transform: translate3d(var(--drift), -18px, 0) scale(1.1);
+    opacity: 0.85;
+  }
+}
+
+@keyframes festival-drift-fade {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(0.7);
+    opacity: 0.06;
+  }
+  50% {
+    transform: translate3d(var(--drift), -16px, 0) scale(1);
+    opacity: 0.42;
+  }
+}
+
+@keyframes festival-rise {
+  0% {
+    transform: translate3d(0, 12vh, 0) scale(0.7);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.85;
+  }
+  80% {
+    opacity: 0.65;
+  }
+  100% {
+    transform: translate3d(var(--drift), -105vh, 0) scale(1.05);
+    opacity: 0;
+  }
+}
+
+@keyframes festival-rain {
+  0% {
+    transform: translate3d(0, -12vh, 0) scaleY(0.8);
+  }
+  85% {
+    transform: translate3d(var(--drift), 105vh, 0) scaleY(1);
+  }
+  100% {
+    transform: translate3d(calc(var(--drift) * 1.15), 115vh, 0) scaleY(0.4);
+  }
+}
+
+@keyframes festival-breathe {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(0.9);
+    opacity: 0.18;
+  }
+  50% {
+    transform: translate3d(0, -6px, 0) scale(1.12);
+    opacity: 0.55;
+  }
+}
+
+@keyframes festival-lantern-rise {
+  0% {
+    transform: translate3d(0, 8vh, 0) scale(0.85);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.7;
+  }
+  78% {
+    opacity: 0.55;
+  }
+  100% {
+    transform: translate3d(var(--drift), -95vh, 0) scale(1.08);
+    opacity: 0;
+  }
+}
+
+@keyframes festival-twinkle {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(0.65);
+    opacity: 0.12;
+  }
+  50% {
+    transform: translate3d(calc(var(--drift) * 0.35), -10px, 0) scale(1.15);
+    opacity: 0.9;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .festival-ambient {
+    display: none !important;
+  }
+}

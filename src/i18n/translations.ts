@@ -296,6 +296,8 @@ export interface Translations {
   soundEffectsDesc: string;
   hapticFeedbackLabel: string;
   hapticFeedbackDesc: string;
+  seasonalEffectsLabel: string;
+  seasonalEffectsDesc: string;
   languageLabel: string;
   displayCurrencyLabel: string;
   colorModeLabel: string;
@@ -715,6 +717,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     soundEffectsDesc: 'Play gentle Web Audio UI sounds and chimes.',
     hapticFeedbackLabel: 'Haptic Feedback',
     hapticFeedbackDesc: 'Subtle vibration on taps, saves and switches.',
+    seasonalEffectsLabel: 'Seasonal Effects (On/Off)',
+    seasonalEffectsDesc: 'Subtle, date-based ambient festival animations.',
     languageLabel: 'Language',
     displayCurrencyLabel: 'Display Currency',
     colorModeLabel: 'Color Mode',
@@ -1131,6 +1135,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     soundEffectsDesc: 'Web Audio UI အသံများနှင့် ချိုင်းသံများကို ဖွင့်ထားမည်။',
     hapticFeedbackLabel: 'တုန်ခါမှု တုံ့ပြန်ချက်',
     hapticFeedbackDesc: 'နှိပ်ခြင်း၊ သိမ်းဆည်းခြင်းနှင့် ပြောင်းလဲခြင်းများတွင် အနည်းငယ် တုန်ခါမည်။',
+    seasonalEffectsLabel: 'ရာသီပွဲတော် သက်ရောက်မှုများ (ဖွင့်/ပိတ်)',
+    seasonalEffectsDesc: 'ရက်စွဲအလိုက် နူးညံ့သော ပွဲတော် ambient သက်ရောက်မှုများ။',
     languageLabel: 'ဘာသာစကား',
     displayCurrencyLabel: 'ပြသငွေကြေး',
     colorModeLabel: 'အလင်း/အမှောင် မုဒ်',

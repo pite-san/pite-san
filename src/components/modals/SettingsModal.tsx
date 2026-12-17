@@ -19,6 +19,7 @@ import {
   RotateCcw,
   Save,
   ShieldAlert,
+  Sparkles,
   Sun,
   Trash2,
   User as UserIcon,
@@ -49,6 +50,8 @@ interface SettingsModalProps {
   onToggleSound: () => void;
   hapticEnabled: boolean;
   onToggleHaptic: () => void;
+  seasonalEffectsEnabled: boolean;
+  onToggleSeasonalEffects: () => void;
   theme: ThemeId;
   onChangeTheme: (theme: ThemeId) => void;
   colorMode: ColorMode;
@@ -120,6 +123,8 @@ export function SettingsModal({
   onToggleSound,
   hapticEnabled,
   onToggleHaptic,
+  seasonalEffectsEnabled,
+  onToggleSeasonalEffects,
   theme,
   onChangeTheme,
   colorMode,
@@ -432,6 +437,34 @@ export function SettingsModal({
               >
                 <span
                   className={`${toggleKnob} ${hapticEnabled ? 'translate-x-5' : 'translate-x-0.5'}`}
+                />
+              </button>
+            </div>
+
+            <div className="neu-inset rounded-2xl p-3.5 flex items-center justify-between gap-3 sm:col-span-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="w-8 h-8 rounded-xl bg-white/60 flex items-center justify-center text-amber-600 shrink-0">
+                  <Sparkles className="w-4 h-4" />
+                </span>
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-slate-800">
+                    {t.seasonalEffectsLabel}
+                  </div>
+                  <div className="text-[11px] text-slate-500 leading-snug">
+                    {t.seasonalEffectsDesc}
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={seasonalEffectsEnabled}
+                aria-label={t.seasonalEffectsLabel}
+                onClick={onToggleSeasonalEffects}
+                className={`${toggleBase} ${seasonalEffectsEnabled ? 'bg-emerald-500' : 'bg-slate-300/70'}`}
+              >
+                <span
+                  className={`${toggleKnob} ${seasonalEffectsEnabled ? 'translate-x-5' : 'translate-x-0.5'}`}
                 />
               </button>
             </div>
