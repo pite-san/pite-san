@@ -5,7 +5,9 @@ import {
   ArrowLeftRight,
   ArrowUpRight,
   Check,
+  Gift,
   HeartHandshake,
+  Loader2,
   Mic,
   SlidersHorizontal,
   Sparkles,
@@ -23,64 +25,18 @@ import { Translations } from '../../i18n/translations';
 import { CURRENCIES, convertCurrency } from '../../utils/currency';
 import { parseAmountInput } from '../../utils/parseAmount';
 import { getAccountDisplayName } from '../../utils/accountHelpers';
-import { parseSmartLog } from '../../utils/smartLogParser';
+import { SmartLogParseResult, parseSmartLog } from '../../utils/smartLogParser';
+import { parseSmartLogWithGemini } from '../../utils/geminiParser';
+import {
+  getSpeechLocale,
+  getSpeechRecognitionConstructor,
+  SpeechRecognitionLike,
+} from '../../utils/speech';
 import { playPop } from '../../utils/sounds';
 import { triggerHaptic } from '../../utils/haptics';
 import { ACCENT_STYLES } from '../ui/AccountIcon';
 import { CategoryIcon, getCategoryDisplayName } from '../ui/CategoryIcon';
 import { GlassModal } from '../ui/GlassModal';
-
-interface SpeechRecognitionAlternativeLike {
-  transcript: string;
-}
-
-interface SpeechRecognitionResultLike {
-  readonly length: number;
-  [index: number]: SpeechRecognitionAlternativeLike;
-  isFinal: boolean;
-}
-
-interface SpeechRecognitionResultListLike {
-  readonly length: number;
-  [index: number]: SpeechRecognitionResultLike;
-}
-
-interface SpeechRecognitionEventLike {
-  results: SpeechRecognitionResultListLike;
-}
-
-interface SpeechRecognitionErrorEventLike {
-  error: string;
-}
-
-interface SpeechRecognitionLike {
-  lang: string;
-  continuous: boolean;
-  interimResults: boolean;
-  maxAlternatives: number;
-  onstart: (() => void) | null;
-  onend: (() => void) | null;
-  onerror: ((event: SpeechRecognitionErrorEventLike) => void) | null;
-  onresult: ((event: SpeechRecognitionEventLike) => void) | null;
-  start(): void;
-  stop(): void;
-  abort(): void;
-}
-
-type SpeechRecognitionConstructor = new () => SpeechRecognitionLike;
-
-function getSpeechRecognitionConstructor(): SpeechRecognitionConstructor | null {
-  if (typeof window === 'undefined') return null;
-  const speechWindow = window as Window & {
-    SpeechRecognition?: SpeechRecognitionConstructor;
-    webkitSpeechRecognition?: SpeechRecognitionConstructor;
-  };
-  return speechWindow.SpeechRecognition ?? speechWindow.webkitSpeechRecognition ?? null;
-}
-
-function getSpeechLocale(language: Language): string {
-  return language === 'my' ? 'my-MM' : 'en-US';
-}
 
 interface TransactionFormModalProps {
   isOpen: boolean;
@@ -93,6 +49,12 @@ interface TransactionFormModalProps {
   lang: Language;
   recentAccountId?: string | null;
   frequentCategoryIds?: string[];
+  /** Voice transcript to pre-fill when the modal opens from push-to-talk. */
+  initialSmartText?: string | null;
+  /** Already-parsed result (offline or Gemini) for the initial transcript. */
+  initialParse?: SmartLogParseResult | null;
+  /** Optional Gemini API key stored only in local device localStorage. */
+  geminiApiKey?: string;
   t: Translations;
   onSave: (payload: Omit<Transaction, 'id' | 'createdAt'> & { id?: string }) => void;
   onDelete?: (txId: string) => void;
@@ -110,6 +72,9 @@ export function TransactionFormModal({
   lang,
   recentAccountId,
   frequentCategoryIds,
+  initialSmartText,
+  initialParse,
+  geminiApiKey,
   t,
   onSave,
   onDelete,
@@ -122,6 +87,9 @@ export function TransactionFormModal({
   const [categoryId, setCategoryId] = useState('');
   const [date, setDate] = useState('');
   const [note, setNote] = useState('');
+  const [isGift, setIsGift] = useState(false);
+  const [personName, setPersonName] = useState('');
+  const [aiBusy, setAiBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [quickLogText, setQuickLogText] = useState('');
@@ -133,6 +101,7 @@ export function TransactionFormModal({
   );
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const speechHadResultRef = useRef(false);
+  const initialAppliedRef = useRef(false);
 
   const currencyMeta = CURRENCIES[currency];
   const smartLogCopy =
@@ -152,13 +121,6 @@ export function TransactionFormModal({
           languageLabel: 'Voice language',
         };
 
-  const availableCategories = useMemo(() => {
-    if (type === 'transfer') {
-      return categories;
-    }
-    return categories.filter((c) => c.kind === type || c.kind === 'both');
-  }, [categories, type]);
-
   const quickCategories = useMemo(() => {
     if (!frequentCategoryIds || frequentCategoryIds.length === 0) return [];
     const seen = new Set<string>();
@@ -173,6 +135,61 @@ export function TransactionFormModal({
     }
     return result;
   }, [frequentCategoryIds, categories]);
+
+  const availableCategories = useMemo(() => {
+    if (type === 'transfer') {
+      return categories;
+    }
+    return categories.filter((c) => c.kind === type || c.kind === 'both');
+  }, [categories, type]);
+
+  // Gift entries never touch partner ledgers / owed balances, so restrict the
+  // chosen account to standard (personal) accounts while the gift flag is on.
+  const accountChoices = useMemo(
+    () =>
+      type === 'income' && isGift
+        ? accounts.filter((account) => account.kind === 'standard')
+        : accounts,
+    [accounts, type, isGift]
+  );
+
+  const applySmartResult = useCallback(
+    (result: SmartLogParseResult) => {
+      setType(result.type);
+      if (result.amount !== null) {
+        setAmountInput(String(result.amount));
+      }
+      if (result.accountMatched && result.accountId) {
+        const matched = accounts.find((account) => account.id === result.accountId);
+        if (!result.isGift || matched?.kind === 'standard') {
+          setAccountId(result.accountId);
+        } else {
+          const standard = accounts.find((account) => account.kind === 'standard');
+          if (standard) setAccountId(standard.id);
+        }
+      }
+      if (result.type === 'transfer' && result.toAccountId) {
+        setToAccountId(result.toAccountId);
+      }
+      if (result.categoryMatched && result.categoryId) {
+        setCategoryId(result.categoryId);
+      } else if (result.isGift) {
+        const giftCategory = categories.find(
+          (category) =>
+            category.defaultKey === 'gifts' &&
+            (category.kind === 'income' || category.kind === 'both')
+        );
+        if (giftCategory) setCategoryId(giftCategory.id);
+      }
+      if (result.dateMatched) {
+        setDate(result.date);
+      }
+      setIsGift(result.isGift);
+      setPersonName(result.personName ?? '');
+      setNote(result.note);
+    },
+    [accounts, categories]
+  );
 
   useEffect(() => {
     if (!isOpen) return;
@@ -204,6 +221,8 @@ export function TransactionFormModal({
       setCategoryId(editingTransaction.categoryId);
       setDate(editingTransaction.date);
       setNote(editingTransaction.note);
+      setIsGift(editingTransaction.isGift === true);
+      setPersonName(editingTransaction.personName ?? '');
     } else {
       setType('expense');
       setAmountInput('');
@@ -214,7 +233,11 @@ export function TransactionFormModal({
       setCategoryId(firstExpenseCat?.id ?? '');
       setDate(defaultDate || new Date().toISOString().slice(0, 10));
       setNote('');
+      setIsGift(false);
+      setPersonName('');
     }
+    setAiBusy(false);
+    initialAppliedRef.current = false;
   }, [isOpen, editingTransaction, defaultDate, currency, recentAccountId]);
 
   // Keep categoryId valid when switching between expense and income
@@ -225,32 +248,83 @@ export function TransactionFormModal({
     }
   }, [availableCategories, categoryId]);
 
+  // Keep the account valid when the gift flag restricts choices to standard accounts.
+  useEffect(() => {
+    if (accountChoices.length === 0) return;
+    if (!accountChoices.some((account) => account.id === accountId)) {
+      setAccountId(accountChoices[0].id);
+    }
+  }, [accountChoices, accountId]);
+
   const smartPreview = useMemo(() => {
     if (editingTransaction || !quickLogText.trim()) return null;
     return parseSmartLog(quickLogText, {
       accounts,
       categories,
       recentAccountId,
+      currency,
     });
-  }, [quickLogText, accounts, categories, recentAccountId, editingTransaction]);
+  }, [quickLogText, accounts, categories, recentAccountId, currency, editingTransaction]);
+
+  // Apply a voice-parsed result exactly once when the modal opens.
+  useEffect(() => {
+    if (!isOpen || editingTransaction || !initialParse) return;
+    applySmartResult(initialParse);
+    initialAppliedRef.current = true;
+  }, [isOpen, editingTransaction, initialParse, applySmartResult]);
 
   useEffect(() => {
     if (!smartPreview || editingTransaction) return;
-    setType(smartPreview.type);
-    if (smartPreview.amount !== null) {
-      setAmountInput(String(smartPreview.amount));
+    // The initial voice parse already populated the form; let the next manual
+    // edit drive the offline preview again.
+    if (initialAppliedRef.current) {
+      initialAppliedRef.current = false;
+      return;
     }
-    if (smartPreview.accountMatched && smartPreview.accountId) {
-      setAccountId(smartPreview.accountId);
-    }
-    if (smartPreview.type === 'transfer' && smartPreview.toAccountId) {
-      setToAccountId(smartPreview.toAccountId);
-    }
-    if (smartPreview.categoryMatched && smartPreview.categoryId) {
-      setCategoryId(smartPreview.categoryId);
-    }
-    setNote(smartPreview.note);
-  }, [smartPreview, editingTransaction]);
+    applySmartResult(smartPreview);
+  }, [smartPreview, editingTransaction, applySmartResult]);
+
+  // Optional AI refinement: instant offline preview first, then Gemini when a
+  // key is configured. Any failure silently keeps the offline result.
+  useEffect(() => {
+    if (!isOpen || editingTransaction) return;
+    const key = geminiApiKey?.trim();
+    const text = quickLogText.trim();
+    if (!key || !text) return;
+
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      setAiBusy(true);
+      void parseSmartLogWithGemini(
+        text,
+        { accounts, categories, recentAccountId, currency },
+        key,
+        lang
+      )
+        .then((result) => {
+          if (!cancelled && result) applySmartResult(result);
+        })
+        .finally(() => {
+          if (!cancelled) setAiBusy(false);
+        });
+    }, 750);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [
+    isOpen,
+    editingTransaction,
+    quickLogText,
+    geminiApiKey,
+    accounts,
+    categories,
+    recentAccountId,
+    currency,
+    lang,
+    applySmartResult,
+  ]);
 
   // Reset quick-log state whenever the modal opens, closes, or switches mode.
   useEffect(() => {
@@ -261,13 +335,14 @@ export function TransactionFormModal({
       setIsListening(false);
       setQuickLogText('');
       setSpeechError('');
+      setAiBusy(false);
       return;
     }
     setIsListening(false);
-    setQuickLogText('');
+    setQuickLogText(initialSmartText ?? '');
     setSpeechError('');
     setSpeechLang(lang);
-  }, [isOpen, lang, editingTransaction]);
+  }, [isOpen, lang, editingTransaction, initialSmartText]);
 
   useEffect(() => {
     return () => {
@@ -411,16 +486,29 @@ export function TransactionFormModal({
     const fallbackCategory =
       categories.find((c) => c.id === categoryId)?.id ?? categories[0]?.id ?? 'cat-gifts';
 
+    // Gift entries are always income on a standard account, so force both when
+    // the gift flag is active even if the user tweaked the type/account.
+    const giftActive = type === 'income' && isGift;
+    let finalAccountId = accountId;
+    if (giftActive) {
+      const account = accounts.find((a) => a.id === accountId);
+      if (!account || account.kind !== 'standard') {
+        finalAccountId = accounts.find((a) => a.kind === 'standard')?.id ?? accountId;
+      }
+    }
+
     onSave({
       id: editingTransaction?.id,
-      type,
+      type: giftActive ? 'income' : type,
       amount: parsed,
       currency,
-      accountId,
+      accountId: finalAccountId,
       toAccountId: type === 'transfer' ? toAccountId : undefined,
       categoryId: fallbackCategory,
       note: note.trim(),
       date: date || new Date().toISOString().slice(0, 10),
+      isGift: giftActive ? true : undefined,
+      personName: giftActive && personName.trim() ? personName.trim() : undefined,
     });
     onClose();
   };
@@ -516,6 +604,13 @@ export function TransactionFormModal({
               </div>
             )}
 
+            {aiBusy && (
+              <div className="flex items-center gap-1.5 px-3 text-[11px] font-semibold text-sky-600">
+                <Loader2 className="w-3 h-3 animate-spin" />
+                <span>{t.smartAiSectionTitle}…</span>
+              </div>
+            )}
+
             {speechError && (
               <div className="px-3 text-[11px] font-medium text-rose-500">
                 {speechError}
@@ -532,6 +627,12 @@ export function TransactionFormModal({
                 >
                   {t.txTypes[smartPreview.type]}
                 </span>
+                {smartPreview.isGift && (
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold border border-emerald-200/80 bg-emerald-50 text-emerald-700 inline-flex items-center gap-1">
+                    <Gift className="w-2.5 h-2.5" />
+                    {t.giftBadge}
+                  </span>
+                )}
                 {smartPreviewAmount && (
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold border border-white/80 bg-white/60 text-slate-700 backdrop-blur-sm tabular-nums">
                     {currencyMeta.symbol} {smartPreviewAmount}
@@ -638,6 +739,69 @@ export function TransactionFormModal({
           </div>
         )}
 
+        {/* Gift quick option: income that is not a debt */}
+        {type === 'income' && (
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const next = !isGift;
+                  setIsGift(next);
+                  if (next) {
+                    const giftCategory = categories.find(
+                      (category) =>
+                        category.defaultKey === 'gifts' &&
+                        (category.kind === 'income' || category.kind === 'both')
+                    );
+                    if (giftCategory) setCategoryId(giftCategory.id);
+                  }
+                  setErrorMsg('');
+                }}
+                aria-pressed={isGift}
+                className={`flex-1 flex items-center gap-2 px-3.5 py-2.5 rounded-2xl border text-xs font-semibold transition-all cursor-pointer ${
+                  isGift
+                    ? 'bg-emerald-50 border-emerald-300 text-emerald-800 shadow-xs'
+                    : 'neu-btn border-transparent text-slate-600'
+                }`}
+              >
+                <Gift className={`w-4 h-4 shrink-0 ${isGift ? 'text-emerald-600' : 'text-slate-400'}`} />
+                <span className="text-left">{t.giftOptionLabel}</span>
+                <span
+                  className={`ml-auto w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${
+                    isGift
+                      ? 'bg-emerald-500 border-emerald-500 text-white'
+                      : 'border-slate-300 bg-white/60'
+                  }`}
+                >
+                  {isGift && <Check className="w-3 h-3" />}
+                </span>
+              </button>
+            </div>
+
+            {isGift && (
+              <>
+                <div className="flex items-start gap-2 px-3.5 py-2 rounded-2xl bg-emerald-50/75 border border-emerald-200/70 text-[11px] text-emerald-800">
+                  <Gift className="w-3.5 h-3.5 shrink-0 text-emerald-600 mt-0.5" />
+                  <span>{t.giftHint}</span>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+                    {t.giftFromPersonLabel}
+                  </label>
+                  <input
+                    type="text"
+                    value={personName}
+                    onChange={(e) => setPersonName(e.target.value)}
+                    placeholder={t.giftFromPersonPlaceholder}
+                    className="w-full neu-inset rounded-2xl px-4 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-300/70"
+                  />
+                </div>
+              </>
+            )}
+          </div>
+        )}
+
         {/* Amount & Date */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
@@ -691,7 +855,7 @@ export function TransactionFormModal({
               }}
               className="w-full neu-inset rounded-2xl px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-300/70"
             >
-              {accounts.map((acc) => (
+              {accountChoices.map((acc) => (
                 <option key={acc.id} value={acc.id}>
                   {getAccountDisplayName(acc, t)} ({t.categories[acc.category]})
                 </option>

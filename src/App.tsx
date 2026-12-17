@@ -20,6 +20,7 @@ import {
   LayoutList,
   Plus,
   Receipt,
+  RefreshCw,
   Search,
   Share2,
   SlidersHorizontal,
@@ -104,6 +105,9 @@ import { AnimatedNumber } from './components/ui/AnimatedNumber';
 import { InstallAppBanner } from './components/InstallAppBanner';
 import { CelebrationBurst } from './components/CelebrationBurst';
 import { FestivalAmbient } from './components/FestivalAmbient';
+import { PushToTalkFab } from './components/PushToTalkFab';
+import { VoiceCaptureSheet } from './components/VoiceCaptureSheet';
+import { parseSmartLog, SmartLogParseResult } from './utils/smartLogParser';
 import { BeforeInstallPromptEvent } from './utils/pwa';
 
 type MainTab = 'accounts' | 'transactions' | 'calendar' | 'split';
@@ -130,6 +134,7 @@ const STORAGE_LAST_NOTIF_DATE_KEY = 'suu-buu:last-notif-date:v1';
 const STORAGE_PRIVACY_KEY = 'suu-buu:privacy:v1';
 const STORAGE_MONTHLY_BUDGET_KEY = 'suu-buu:monthly-budget:v1';
 const STORAGE_LAST_BACKUP_KEY = 'suu-buu:last-backup-date:v1';
+const STORAGE_GEMINI_KEY = 'suu-buu:gemini-api-key:v1';
 
 function loadInitialAccounts(): Account[] {
   try {
@@ -447,9 +452,16 @@ export function App() {
   });
   const [dailyReminderTime, setDailyReminderTime] = useState<string>(() => {
     try {
-      return localStorage.getItem(STORAGE_REMINDER_TIME_KEY) || '20:00';
+      return localStorage.getItem(STORAGE_REMINDER_TIME_KEY) || '20:30';
     } catch {
-      return '20:00';
+      return '20:30';
+    }
+  });
+  const [geminiApiKey, setGeminiApiKey] = useState<string>(() => {
+    try {
+      return localStorage.getItem(STORAGE_GEMINI_KEY) || '';
+    } catch {
+      return '';
     }
   });
   const [privacyMode, setPrivacyMode] = useState<boolean>(() => {
@@ -481,6 +493,9 @@ export function App() {
   });
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+  const [updateReady, setUpdateReady] = useState(false);
+  const waitingWorkerRef = useRef<ServiceWorker | null>(null);
+  const reloadOnControllerChangeRef = useRef(false);
 
   const showToast = (message: string) => {
     setToastMessage(message);
@@ -545,6 +560,11 @@ export function App() {
   const [txModalOpen, setTxModalOpen] = useState(false);
   const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
   const [txDefaultDate, setTxDefaultDate] = useState<string | null>(null);
+  const [txPrefill, setTxPrefill] = useState<{
+    text: string;
+    parse: SmartLogParseResult;
+  } | null>(null);
+  const [voiceSheetOpen, setVoiceSheetOpen] = useState(false);
   const [categoryManagerOpen, setCategoryManagerOpen] = useState(false);
 
   // Split Bill & Voucher Modals
@@ -569,6 +589,7 @@ export function App() {
     cancelPendingCloudPush();
     if (options?.clearStorage) {
       clearLocalWorkspaceStorage();
+      setGeminiApiKey('');
     }
 
     const cleanState: LocalWorkspaceState = {
@@ -581,7 +602,7 @@ export function App() {
       soundEnabled: true,
       hapticEnabled: true,
       dailyReminderEnabled: true,
-      dailyReminderTime: '20:00',
+      dailyReminderTime: '20:30',
       paymentDetails: cleanPaymentDetails,
       theme: 'alabaster',
       mode: 'light',
@@ -601,7 +622,7 @@ export function App() {
     setHapticEnabled(true);
     setSeasonalEffectsEnabled(true);
     setDailyReminderEnabled(true);
-    setDailyReminderTime('20:00');
+    setDailyReminderTime('20:30');
     setTheme('alabaster');
     setColorMode('light');
     setMonthlyBudget(null);
@@ -624,7 +645,7 @@ export function App() {
         soundEnabled: true,
         hapticEnabled: true,
         dailyReminderEnabled: true,
-        dailyReminderTime: '20:00',
+        dailyReminderTime: '20:30',
         paymentDetails: cleanPaymentDetails,
         theme: 'alabaster' as ThemeId,
         mode: 'light' as ColorMode,
@@ -761,6 +782,94 @@ export function App() {
       // ignore
     }
   }, [dailyReminderEnabled, dailyReminderTime]);
+
+  // Gemini API key stays device-local only — never part of workspace/cloud sync
+  useEffect(() => {
+    try {
+      const trimmed = geminiApiKey.trim();
+      if (trimmed) {
+        localStorage.setItem(STORAGE_GEMINI_KEY, trimmed);
+      } else {
+        localStorage.removeItem(STORAGE_GEMINI_KEY);
+      }
+    } catch {
+      // ignore
+    }
+  }, [geminiApiKey]);
+
+  // PWA service worker registration + update-ready detection
+  useEffect(() => {
+    if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
+
+    let registration: ServiceWorkerRegistration | null = null;
+    let cancelled = false;
+
+    const promoteWaitingWorker = (worker: ServiceWorker | null) => {
+      if (!worker || !navigator.serviceWorker.controller) return;
+      waitingWorkerRef.current = worker;
+      setUpdateReady(true);
+    };
+
+    const onControllerChange = () => {
+      if (reloadOnControllerChangeRef.current) {
+        reloadOnControllerChangeRef.current = false;
+        window.location.reload();
+      }
+    };
+    navigator.serviceWorker.addEventListener('controllerchange', onControllerChange);
+
+    navigator.serviceWorker
+      .register('/sw.js')
+      .then((reg) => {
+        if (cancelled) return;
+        registration = reg;
+        promoteWaitingWorker(reg.waiting);
+        reg.addEventListener('updatefound', () => {
+          const installing = reg.installing;
+          if (!installing) return;
+          installing.addEventListener('statechange', () => {
+            if (installing.state === 'installed') {
+              promoteWaitingWorker(installing);
+            }
+          });
+        });
+      })
+      .catch(() => {
+        // Service workers are optional; ignore registration failures.
+      });
+
+    const checkForUpdate = () => {
+      if (document.visibilityState !== 'visible') return;
+      registration?.update().catch(() => {
+        // ignore update check failures
+      });
+    };
+    const interval = window.setInterval(checkForUpdate, 60_000);
+    document.addEventListener('visibilitychange', checkForUpdate);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', checkForUpdate);
+      navigator.serviceWorker.removeEventListener('controllerchange', onControllerChange);
+    };
+  }, []);
+
+  const applyAppUpdate = () => {
+    const worker = waitingWorkerRef.current;
+    reloadOnControllerChangeRef.current = true;
+    if (!worker) {
+      window.location.reload();
+      return;
+    }
+    worker.postMessage({ type: 'SKIP_WAITING' });
+    window.setTimeout(() => {
+      if (reloadOnControllerChangeRef.current) {
+        reloadOnControllerChangeRef.current = false;
+        window.location.reload();
+      }
+    }, 1500);
+  };
 
   useEffect(() => {
     try {
@@ -958,7 +1067,7 @@ export function App() {
         typeof prefs?.dailyReminderEnabled === 'boolean'
           ? prefs.dailyReminderEnabled
           : true,
-      dailyReminderTime: prefs?.dailyReminderTime ?? '20:00',
+      dailyReminderTime: prefs?.dailyReminderTime ?? '20:30',
       paymentDetails: prefs?.paymentDetails ?? DEFAULT_PAYMENT_DETAILS,
       theme: normalizeThemeId(prefs?.theme) ?? ('alabaster' as ThemeId),
       mode: normalizeColorMode(prefs?.mode) ?? ('light' as ColorMode),
@@ -2180,8 +2289,49 @@ export function App() {
   const openNewTransactionModal = (date?: string) => {
     setEditingTransaction(null);
     setTxDefaultDate(date ?? null);
+    setTxPrefill(null);
     setTxModalOpen(true);
   };
+
+  const handleVoiceTranscript = (text: string) => {
+    const trimmed = text.trim();
+    if (!trimmed) return;
+    const parse = parseSmartLog(trimmed, {
+      accounts,
+      categories,
+      recentAccountId,
+      currency,
+    });
+    setVoiceSheetOpen(false);
+    setEditingTransaction(null);
+    setTxDefaultDate(null);
+    setTxPrefill({ text: trimmed, parse });
+    setTxModalOpen(true);
+  };
+
+  // Handle PWA manifest shortcuts (?shortcut=expense|voice|split) once on load
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const shortcut = params.get('shortcut');
+      if (!shortcut) return;
+      if (shortcut === 'expense') {
+        openNewTransactionModal();
+      } else if (shortcut === 'voice') {
+        setVoiceSheetOpen(true);
+      } else if (shortcut === 'split') {
+        setMainTab('split');
+      }
+      params.delete('shortcut');
+      const query = params.toString();
+      const nextUrl = `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`;
+      window.history.replaceState(null, '', nextUrl);
+    } catch {
+      // ignore URL parsing issues
+    }
+    // Intentionally run once on mount for manifest shortcut launches.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleSaveMonthlyBudget = (amount: number | null) => {
     if (amount === null || !Number.isFinite(amount) || amount <= 0) {
@@ -2776,26 +2926,33 @@ export function App() {
         </AnimatePresence>
       </div>
 
-      {/* Quick-Add Floating Action Button — always one tap away on every view */}
-      <motion.button
-        initial={{ opacity: 0, scale: 0.5, y: 18 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        whileHover={{ scale: 1.07 }}
-        whileTap={{ scale: 0.92 }}
-        transition={{ type: 'spring', stiffness: 460, damping: 22 }}
-        type="button"
-        onClick={() => {
-          playPop();
+      {/* Quick-Add / Push-to-Talk FAB — tap for form, hold to speak */}
+      <PushToTalkFab
+        lang={lang}
+        t={t}
+        onTap={() =>
+          openNewTransactionModal(
+            mainTab === 'calendar' ? selectedCalendarDate ?? undefined : undefined
+          )
+        }
+        onVoiceFinal={handleVoiceTranscript}
+        onVoiceError={() => showToast(t.voiceMicErrorToast)}
+      />
+
+      <VoiceCaptureSheet
+        isOpen={voiceSheetOpen}
+        onClose={() => setVoiceSheetOpen(false)}
+        autoStart
+        lang={lang}
+        t={t}
+        onTranscript={handleVoiceTranscript}
+        onManual={() => {
+          setVoiceSheetOpen(false);
           openNewTransactionModal(
             mainTab === 'calendar' ? selectedCalendarDate ?? undefined : undefined
           );
         }}
-        aria-label={t.quickAdd}
-        title={t.quickAdd}
-        className="suu-fab fixed bottom-5 right-5 sm:bottom-7 sm:right-7 z-50 w-14 h-14 sm:w-16 sm:h-16 rounded-full neu-btn-primary flex items-center justify-center cursor-pointer"
-      >
-        <Plus className="w-6 h-6 sm:w-7 sm:h-7" strokeWidth={2.5} />
-      </motion.button>
+      />
 
       {/* Modals */}
       <AccountFormModal
@@ -2833,6 +2990,7 @@ export function App() {
         onClose={() => {
           setTxModalOpen(false);
           setEditingTransaction(null);
+          setTxPrefill(null);
         }}
         editingTransaction={editingTransaction}
         defaultDate={txDefaultDate}
@@ -2842,6 +3000,9 @@ export function App() {
         lang={lang}
         recentAccountId={recentAccountId}
         frequentCategoryIds={frequentCategoryIds}
+        initialSmartText={txPrefill?.text ?? null}
+        initialParse={txPrefill?.parse ?? null}
+        geminiApiKey={geminiApiKey}
         t={t}
         onSave={handleSaveTransaction}
         onDelete={handleDeleteTransaction}
@@ -3000,12 +3161,55 @@ export function App() {
           setSettingsOpen(false);
           setTutorialOpen(true);
         }}
+        geminiApiKey={geminiApiKey}
+        onChangeGeminiApiKey={setGeminiApiKey}
+        dailyReminderEnabled={dailyReminderEnabled}
+        dailyReminderTime={dailyReminderTime}
+        onToggleDailyReminder={setDailyReminderEnabled}
+        onChangeDailyReminderTime={setDailyReminderTime}
       />
 
       <OnboardingTutorial isOpen={tutorialOpen} onClose={closeTutorial} t={t} />
 
       <InstallAppBanner promptEvent={deferredPrompt} onInstall={handleInstallPWA} t={t} />
       <CelebrationBurst trigger={celebration.trigger} tone={celebration.tone} />
+
+      {/* Smooth update-ready toast with one-tap refresh */}
+      <AnimatePresence>
+        {updateReady && (
+          <motion.div
+            initial={{ opacity: 0, y: 42, scale: 0.9 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 24, scale: 0.92 }}
+            transition={{ type: 'spring', stiffness: 460, damping: 26 }}
+            className="fixed inset-x-0 bottom-24 sm:bottom-28 z-[75] flex justify-center px-4 pointer-events-none"
+            role="status"
+            aria-live="polite"
+          >
+            <div className="pointer-events-auto glass-neu rounded-2xl px-4 py-3 flex items-center gap-3 shadow-xl border border-white/70 max-w-md">
+              <span className="neu-icon-well w-9 h-9 rounded-xl flex items-center justify-center text-sky-600 shrink-0">
+                <RefreshCw className="w-4 h-4" />
+              </span>
+              <div className="min-w-0">
+                <div className="text-xs font-bold text-slate-800">
+                  {t.updateAvailableTitle}
+                </div>
+                <div className="text-[11px] text-slate-500 leading-snug">
+                  {t.updateAvailableDesc}
+                </div>
+              </div>
+              <motion.button
+                whileTap={{ scale: 0.95 }}
+                type="button"
+                onClick={applyAppUpdate}
+                className="neu-btn-primary px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer shrink-0"
+              >
+                {t.refreshNowBtn}
+              </motion.button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <AnimatePresence>
         {toastMessage && (

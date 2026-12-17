@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowLeftRight,
   CalendarX2,
+  Gift,
   Pencil,
   Plus,
   Trash2,
@@ -219,8 +220,16 @@ export function DayByDayFeed({
                       </div>
 
                       <div className="min-w-0">
-                        <div className="text-xs sm:text-sm font-semibold text-slate-800 truncate">
-                          {primaryTitle}
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <span className="text-xs sm:text-sm font-semibold text-slate-800 truncate">
+                            {primaryTitle}
+                          </span>
+                          {tx.isGift && (
+                            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wide bg-emerald-50 text-emerald-700 border border-emerald-200/80 shrink-0">
+                              <Gift className="w-2.5 h-2.5" />
+                              {t.giftBadge}
+                            </span>
+                          )}
                         </div>
                         <div className="flex flex-wrap items-center gap-1.5 mt-0.5 text-[11px] text-slate-500">
                           <span className="font-medium text-slate-600">
@@ -232,6 +241,14 @@ export function DayByDayFeed({
                           <span className="truncate">
                             {tx.type === 'transfer' ? `${fromName} → ${toName}` : fromName}
                           </span>
+                          {tx.isGift && tx.personName && (
+                            <>
+                              <span>·</span>
+                              <span className="truncate text-emerald-700/80">
+                                {t.giftFromPrefix} {tx.personName}
+                              </span>
+                            </>
+                          )}
                         </div>
                       </div>
                     </div>

@@ -387,6 +387,54 @@ export interface Translations {
   backupReminderOverdue: string;
   backupReminderLast: string;
   backupReminderDismiss: string;
+
+  // Phase 7: Voice logging, AI parsing, permissions, gifts, PWA updates
+  voiceHoldHint: string;
+  voiceReleaseHint: string;
+  voiceSheetTitle: string;
+  voiceSheetSubtitle: string;
+  voiceSheetIdleHint: string;
+  voiceSheetListening: string;
+  voiceSheetTapToSpeak: string;
+  voiceSheetStopAndLog: string;
+  voiceSheetTypeInstead: string;
+  voiceSheetUnsupported: string;
+  voiceMicErrorToast: string;
+  smartAiSectionTitle: string;
+  smartAiSectionSubtitle: string;
+  geminiApiKeyLabel: string;
+  geminiApiKeyPlaceholder: string;
+  geminiApiKeyDesc: string;
+  geminiApiKeyClear: string;
+  geminiAiEnabled: string;
+  geminiOfflineMode: string;
+  geminiAiRefining: string;
+  permissionsSectionTitle: string;
+  permissionsSectionSubtitle: string;
+  micAccessLabel: string;
+  micPermissionGranted: string;
+  micPermissionDenied: string;
+  micPermissionPrompt: string;
+  micPermissionUnknown: string;
+  allowMicBtn: string;
+  micGrantedBtn: string;
+  requestingPermission: string;
+  notificationsAccessLabel: string;
+  notifPermissionGranted: string;
+  notifPermissionDenied: string;
+  notifPermissionPrompt: string;
+  notifPermissionUnsupported: string;
+  enableNotificationsBtn: string;
+  notifNeedsPermissionHint: string;
+  giftOptionLabel: string;
+  giftFromPersonLabel: string;
+  giftFromPersonPlaceholder: string;
+  giftBadge: string;
+  giftHint: string;
+  giftFromPrefix: string;
+  updateAvailableTitle: string;
+  updateAvailableDesc: string;
+  refreshNowBtn: string;
 }
 
 export const TRANSLATIONS: Record<Language, Translations> = {
@@ -807,6 +855,55 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     backupReminderOverdue: 'It has been over 30 days since your last export.',
     backupReminderLast: 'Last backup',
     backupReminderDismiss: 'Dismiss',
+    voiceHoldHint: 'Hold for voice · tap for manual',
+    voiceReleaseHint: 'Release to parse',
+    voiceSheetTitle: 'Voice Log',
+    voiceSheetSubtitle: 'Speak naturally in English or Burmese',
+    voiceSheetIdleHint: 'Tap the mic and tell me what you spent or received.',
+    voiceSheetListening: 'Listening…',
+    voiceSheetTapToSpeak: 'Tap to speak',
+    voiceSheetStopAndLog: 'Stop & log',
+    voiceSheetTypeInstead: 'Type instead',
+    voiceSheetUnsupported: 'Voice recognition is not available in this browser.',
+    voiceMicErrorToast: 'Microphone unavailable. Opening manual entry.',
+    smartAiSectionTitle: 'Smart Voice & AI',
+    smartAiSectionSubtitle: 'Optional Gemini parsing for messy natural sentences.',
+    geminiApiKeyLabel: 'Gemini API Key',
+    geminiApiKeyPlaceholder: 'AIza...',
+    geminiApiKeyDesc:
+      'Stored only on this device in localStorage. Never uploaded or synced publicly. Leave empty to use the instant offline parser.',
+    geminiApiKeyClear: 'Clear key',
+    geminiAiEnabled: 'AI parsing active · gemini-2.5-flash',
+    geminiOfflineMode: 'Offline parser active (no key set)',
+    geminiAiRefining: 'AI refining…',
+    permissionsSectionTitle: 'Permissions',
+    permissionsSectionSubtitle: 'Microphone access and gentle evening reminders.',
+    micAccessLabel: 'Microphone Access',
+    micPermissionGranted: 'Granted',
+    micPermissionDenied: 'Denied — allow in browser site settings',
+    micPermissionPrompt: 'Prompt — tap Allow Mic to request',
+    micPermissionUnknown: 'Not requested yet',
+    allowMicBtn: 'Allow Mic',
+    micGrantedBtn: 'Mic Ready',
+    requestingPermission: 'Requesting…',
+    notificationsAccessLabel: 'Notifications & Daily Reminder',
+    notifPermissionGranted: 'Granted',
+    notifPermissionDenied: 'Denied — blocked in browser settings',
+    notifPermissionPrompt: 'Prompt — tap Enable Notifications',
+    notifPermissionUnsupported: 'Unsupported in this browser',
+    enableNotificationsBtn: 'Enable Notifications',
+    notifNeedsPermissionHint:
+      'Grant notification permission to receive the gentle daily 8:30 PM reminder to log today’s spending.',
+    giftOptionLabel: 'Gift / Given (No Debt)',
+    giftFromPersonLabel: 'From Person (Optional)',
+    giftFromPersonPlaceholder: 'e.g. Mom, Grace, Friend',
+    giftBadge: 'Gift',
+    giftHint:
+      'Received gift — added to your balance. Not a debt and never mixed into split bills or owed balances.',
+    giftFromPrefix: 'from',
+    updateAvailableTitle: 'Update Available',
+    updateAvailableDesc: 'A new version of Pite San is ready.',
+    refreshNowBtn: 'Refresh',
   },
   my: {
     appName: 'Pite San (ပိုက်ဆံ)',
@@ -1225,5 +1322,55 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     backupReminderOverdue: 'နောက်ဆုံး အရန်ထုတ်ယူချိန်မှ ၃၀ ရက်ကျော် ကြာသွားပါပြီ။',
     backupReminderLast: 'နောက်ဆုံး အရန်သိမ်းချိန်',
     backupReminderDismiss: 'ပိတ်ရန်',
+    voiceHoldHint: 'အသံအတွက် ဖိထားပါ · ကိုယ်တိုင်ထည့်ရန် နှိပ်ပါ',
+    voiceReleaseHint: 'လွှတ်လိုက်ရင် ခွဲခြမ်းစိတ်ဖြာမည်',
+    voiceSheetTitle: 'အသံဖြင့် မှတ်တမ်းတင်ရန်',
+    voiceSheetSubtitle: 'အင်္ဂလိပ် သို့မဟုတ် မြန်မာလို သဘာဝကျစွာ ပြောပါ',
+    voiceSheetIdleHint: 'မိုက်ခရိုဖုန်းကို နှိပ်ပြီး သုံးစွဲ/ရရှိသည့် ငွေအကြောင်း ပြောပါ။',
+    voiceSheetListening: 'နားထောင်နေသည်…',
+    voiceSheetTapToSpeak: 'ပြောရန် နှိပ်ပါ',
+    voiceSheetStopAndLog: 'ရပ်ပြီး မှတ်တမ်းတင်ရန်',
+    voiceSheetTypeInstead: 'စာရိုက်ရန်',
+    voiceSheetUnsupported: 'ဤဘရောက်ဇာတွင် အသံဖော်ထုတ်ခြင်း မရနိုင်ပါ။',
+    voiceMicErrorToast: 'မိုက်ခရိုဖုန်း အသုံးပြု၍မရပါ။ ကိုယ်တိုင်ထည့်ရန် ဖွင့်နေသည်။',
+    smartAiSectionTitle: 'အသံစမတ်နှင့် AI',
+    smartAiSectionSubtitle:
+      'ရှုပ်ထွေးသော သဘာဝစာကြောင်းများအတွက် ရွေးချယ်နိုင်သော Gemini ခွဲခြမ်းစိတ်ဖြာမှု။',
+    geminiApiKeyLabel: 'Gemini API Key',
+    geminiApiKeyPlaceholder: 'AIza...',
+    geminiApiKeyDesc:
+      'ဤစက်ထဲတွင် localStorage ၌သာ သိမ်းဆည်းပြီး မည်သည့်နေရာသို့မျှ မတင်ပို့ပါ။ ဗလာထားပါက အော့ဖ်လိုင်းခွဲခြမ်းစိတ်ဖြာမှုကို အသုံးပြုမည်။',
+    geminiApiKeyClear: 'Key ရှင်းရန်',
+    geminiAiEnabled: 'AI ခွဲခြမ်းစိတ်ဖြာမှု ဖွင့်ထားသည် · gemini-2.5-flash',
+    geminiOfflineMode: 'အော့ဖ်လိုင်းခွဲခြမ်းစိတ်ဖြာမှု ဖွင့်ထားသည် (key မရှိ)',
+    geminiAiRefining: 'AI ပြန်လည်ချိန်ညှိနေသည်…',
+    permissionsSectionTitle: 'ခွင့်ပြုချက်များ',
+    permissionsSectionSubtitle: 'မိုက်ခရိုဖုန်းခွင့်ပြုချက်နှင့် ညနေပိုင်း နူးညံ့သော သတိပေးချက်များ။',
+    micAccessLabel: 'မိုက်ခရိုဖုန်း ခွင့်ပြုချက်',
+    micPermissionGranted: 'ခွင့်ပြုပြီး',
+    micPermissionDenied: 'ငြင်းပယ်ထားသည် — ဘရောက်ဇာဆက်တင်တွင် ဖွင့်ပါ',
+    micPermissionPrompt: 'မတောင်းခံရသေးပါ — Allow Mic ကို နှိပ်ပါ',
+    micPermissionUnknown: 'မတောင်းခံရသေးပါ',
+    allowMicBtn: 'မိုက်ခွင့်ပြုရန်',
+    micGrantedBtn: 'မိုက်အသင့်ဖြစ်ပြီ',
+    requestingPermission: 'တောင်းခံနေသည်…',
+    notificationsAccessLabel: 'အသိပေးချက်နှင့် နေ့စဉ်သတိပေးချက်',
+    notifPermissionGranted: 'ခွင့်ပြုပြီး',
+    notifPermissionDenied: 'ငြင်းပယ်ထားသည် — ဘရောက်ဇာဆက်တင်တွင် ပိတ်ထားသည်',
+    notifPermissionPrompt: 'မတောင်းခံရသေးပါ — Enable Notifications ကို နှိပ်ပါ',
+    notifPermissionUnsupported: 'ဤဘရောက်ဇာတွင် မပံ့ပိုးပါ',
+    enableNotificationsBtn: 'အသိပေးချက်ဖွင့်ရန်',
+    notifNeedsPermissionHint:
+      'ယနေ့အသုံးစရိတ် မှတ်တမ်းတင်ရန် ညနေ ၈:၃၀ သတိပေးချက်ရရှိရန် အသိပေးချက်ခွင့်ပြုပါ။',
+    giftOptionLabel: 'လက်ဆောင် / အပေး (ပြန်မပေးရ)',
+    giftFromPersonLabel: 'ပေးသူအမည် (မဖြစ်မနေမဟုတ်)',
+    giftFromPersonPlaceholder: 'ဥပမာ - Mom, Grace, Friend',
+    giftBadge: 'လက်ဆောင်',
+    giftHint:
+      'ရရှိသော လက်ဆောင် — သင့်လက်ကျန်သို့ ပေါင်းထည့်သည်။ ကြွေးမဟုတ်သလို ဘေလ်ခွဲ/ရရန်ပေးရန်တွင် မပါဝင်ပါ။',
+    giftFromPrefix: 'မှ',
+    updateAvailableTitle: 'ဗားရှင်းအသစ် ရရှိနိုင်ပါပြီ',
+    updateAvailableDesc: 'Pite San ဗားရှင်းအသစ် အသင့်ဖြစ်နေပါပြီ။',
+    refreshNowBtn: 'ပြန်လည်စတင်ရန်',
   },
 };

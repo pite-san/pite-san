@@ -1,5 +1,6 @@
 import {
   Account,
+  CurrencyCode,
   DefaultCategoryKey,
   TransactionCategory,
   TransactionType,
@@ -12,6 +13,15 @@ export interface SmartLogParseResult {
   toAccountId: string | null;
   categoryId: string | null;
   note: string;
+  /** Resolved transaction date in YYYY-MM-DD (defaults to today). */
+  date: string;
+  dateMatched: boolean;
+  /** Optional currency hint returned by AI parsing (offline parser leaves null). */
+  currency?: CurrencyCode | null;
+  /** True when the sentence describes a received gift / money given without debt. */
+  isGift: boolean;
+  giftMatched: boolean;
+  personName: string | null;
   amountMatched: boolean;
   accountMatched: boolean;
   categoryMatched: boolean;
@@ -23,6 +33,8 @@ export interface SmartLogParseOptions {
   categories: TransactionCategory[];
   recentAccountId?: string | null;
   fallbackType?: TransactionType;
+  /** Active display currency, used only to hint optional AI parsing. */
+  currency?: CurrencyCode;
 }
 
 interface TextRange {
@@ -268,12 +280,28 @@ const STRONG_NOTE_FILLERS = new Set([
   'usd',
   'eur',
   'thb',
+  'gift',
+  'gifted',
+  'given',
+  'give',
+  'gave',
+  'present',
+  'nothing',
+  'debt',
+  'owed',
+  'owe',
+  'no',
+  'not',
+  'need',
   'ကျပ်',
   'ရရှိ',
   'ဝင်ငွေ',
   'လွှဲ',
   'လွှဲပြောင်း',
   'ပို့',
+  'လက်ဆောင်',
+  'အပေး',
+  'ပြန်မပေးရ',
 ]);
 
 const WEAK_NOTE_FILLERS = new Set([
@@ -302,6 +330,387 @@ const WEAK_NOTE_FILLERS = new Set([
   'ဖြင့်',
   'အတွက်',
 ]);
+
+const EN_MONTH_INDEX: Record<string, number> = {
+  jan: 1,
+  january: 1,
+  feb: 2,
+  february: 2,
+  mar: 3,
+  march: 3,
+  apr: 4,
+  april: 4,
+  may: 5,
+  jun: 6,
+  june: 6,
+  jul: 7,
+  july: 7,
+  aug: 8,
+  august: 8,
+  sep: 9,
+  sept: 9,
+  september: 9,
+  oct: 10,
+  october: 10,
+  nov: 11,
+  november: 11,
+  dec: 12,
+  december: 12,
+};
+
+const MY_MONTH_INDEX: Array<[string, number]> = [
+  ['ဇန်နဝါရီ', 1],
+  ['ဖေဖော်ဝါရီ', 2],
+  ['မတ်', 3],
+  ['ဧပြီ', 4],
+  ['မေ', 5],
+  ['ဇွန်', 6],
+  ['ဇူလိုင်', 7],
+  ['ဩဂုတ်', 8],
+  ['စက်တင်ဘာ', 9],
+  ['အောက်တိုဘာ', 10],
+  ['နိုဝင်ဘာ', 11],
+  ['ဒီဇင်ဘာ', 12],
+];
+
+const EN_WEEKDAY_INDEX: Record<string, number> = {
+  sun: 0,
+  sunday: 0,
+  mon: 1,
+  monday: 1,
+  tue: 2,
+  tues: 2,
+  tuesday: 2,
+  wed: 3,
+  wednesday: 3,
+  thu: 4,
+  thur: 4,
+  thurs: 4,
+  thursday: 4,
+  fri: 5,
+  friday: 5,
+  sat: 6,
+  saturday: 6,
+};
+
+const MY_WEEKDAY_INDEX: Array<[string, number]> = [
+  ['တနင်္ဂနွေ', 0],
+  ['တနင်္လာ', 1],
+  ['အင်္ဂါ', 2],
+  ['ဗုဒ္ဓဟူး', 3],
+  ['ကြာသပတေး', 4],
+  ['သောကြာ', 5],
+  ['စနေ', 6],
+];
+
+const EN_MONTH_PATTERN =
+  'jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t|tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?';
+const EN_WEEKDAY_PATTERN =
+  'sunday|monday|tuesday|wednesday|thursday|friday|saturday|sun|mon|tues|tue|wed|thurs|thur|thu|fri|sat';
+const MY_MONTH_PATTERN = MY_MONTH_INDEX.map(([name]) => name).join('|');
+const MY_WEEKDAY_PATTERN = MY_WEEKDAY_INDEX.map(([name]) => name).join('|');
+
+interface DateExtraction {
+  date: string;
+  range: TextRange | null;
+  matched: boolean;
+}
+
+interface GiftDetection {
+  isGift: boolean;
+  personName: string | null;
+  ranges: TextRange[];
+}
+
+const GIFT_PATTERNS: RegExp[] = [
+  /\b(?:gift|gifted|gift from|received a gift|gave me|given to me|for nothing|no need to pay|not a debt|no debt)\b/i,
+  /(?:လက်ဆောင်|အပေး|ပြန်မပေးရ|ကျွန်တော်ကို\s*ပေး|ငါ့ကို\s*ပေး)/u,
+];
+
+const PERSON_STOPWORDS = new Set([
+  'yesterday',
+  'today',
+  'tomorrow',
+  'last',
+  'this',
+  'cash',
+  'bank',
+  'gift',
+  'friend',
+  'someone',
+  'somebody',
+  'anyone',
+  'he',
+  'she',
+  'they',
+  'it',
+  'me',
+  'my',
+  'the',
+  'a',
+  'an',
+  'for',
+  'and',
+  'then',
+  'also',
+  'just',
+  'please',
+  'nothing',
+]);
+
+function startOfLocalDay(date: Date): Date {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+}
+
+function localDateString(date: Date): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(
+    date.getDate()
+  ).padStart(2, '0')}`;
+}
+
+function addDays(date: Date, days: number): Date {
+  const next = new Date(date);
+  next.setDate(next.getDate() + days);
+  return next;
+}
+
+function safeDate(year: number, month: number, day: number): Date | null {
+  if (!Number.isFinite(year) || !Number.isFinite(month) || !Number.isFinite(day)) {
+    return null;
+  }
+  const candidate = new Date(year, month - 1, day);
+  if (
+    candidate.getFullYear() !== year ||
+    candidate.getMonth() !== month - 1 ||
+    candidate.getDate() !== day
+  ) {
+    return null;
+  }
+  return candidate;
+}
+
+function resolveDayMonth(first: number, second: number): { day: number; month: number } | null {
+  if (first >= 1 && first <= 31 && second >= 1 && second <= 12) {
+    return { day: first, month: second };
+  }
+  if (second >= 1 && second <= 31 && first >= 1 && first <= 12) {
+    return { day: second, month: first };
+  }
+  return null;
+}
+
+function resolveYear(month: number, day: number, today: Date, explicit?: string): number {
+  if (explicit) {
+    const value = Number(explicit);
+    if (Number.isFinite(value)) {
+      return explicit.length === 2 ? 2000 + value : value;
+    }
+  }
+  let year = today.getFullYear();
+  const candidate = new Date(year, month - 1, day);
+  // A bare "dec 15" mentioned in January should resolve to last December.
+  if (candidate.getTime() - today.getTime() > 45 * 86_400_000) {
+    year -= 1;
+  }
+  return year;
+}
+
+function resolveWeekday(target: number, today: Date, mode: 'last' | 'this'): Date {
+  let diff = (today.getDay() - target + 7) % 7;
+  if (mode === 'last' && diff === 0) diff = 7;
+  return addDays(today, -diff);
+}
+
+function extractDate(text: string, now: Date = new Date()): DateExtraction {
+  const today = startOfLocalDay(now);
+  const todayStr = localDateString(today);
+
+  const finish = (date: Date, match: RegExpExecArray): DateExtraction => ({
+    date: localDateString(date),
+    range: { start: match.index, end: match.index + match[0].length },
+    matched: true,
+  });
+
+  // 1. ISO date: 2026-12-15
+  let match = /(?<!\d)(\d{4})-(\d{1,2})-(\d{1,2})(?!\d)/.exec(text);
+  if (match) {
+    const date = safeDate(Number(match[1]), Number(match[2]), Number(match[3]));
+    if (date) return finish(date, match);
+  }
+
+  // 2. Day/month: 15/12 or 15/12/2025 (also accepts month-first when unambiguous)
+  match = /(?<!\d)(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?(?!\d)/.exec(text);
+  if (match) {
+    const resolved = resolveDayMonth(Number(match[1]), Number(match[2]));
+    if (resolved) {
+      const year = resolveYear(resolved.month, resolved.day, today, match[3]);
+      const date = safeDate(year, resolved.month, resolved.day);
+      if (date) return finish(date, match);
+    }
+  }
+
+  // 3. Day-month-year: 15-12-2025 (year required to avoid amount ranges like 25-30)
+  match = /(?<!\d)(\d{1,2})-(\d{1,2})-(\d{2,4})(?!\d)/.exec(text);
+  if (match) {
+    const resolved = resolveDayMonth(Number(match[1]), Number(match[2]));
+    if (resolved) {
+      const year = resolveYear(resolved.month, resolved.day, today, match[3]);
+      const date = safeDate(year, resolved.month, resolved.day);
+      if (date) return finish(date, match);
+    }
+  }
+
+  // 4. English month names: "dec 15", "15 December", "Dec 15, 2025"
+  match = new RegExp(
+    `\\b(${EN_MONTH_PATTERN})\\s+(\\d{1,2})(?:st|nd|rd|th)?(?:,?\\s*(\\d{4}))?\\b`,
+    'i'
+  ).exec(text);
+  if (match) {
+    const month = EN_MONTH_INDEX[match[1].toLowerCase()];
+    const day = Number(match[2]);
+    if (month) {
+      const year = resolveYear(month, day, today, match[3]);
+      const date = safeDate(year, month, day);
+      if (date) return finish(date, match);
+    }
+  }
+
+  match = new RegExp(
+    `\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?(${EN_MONTH_PATTERN})(?:,?\\s*(\\d{4}))?\\b`,
+    'i'
+  ).exec(text);
+  if (match) {
+    const day = Number(match[1]);
+    const month = EN_MONTH_INDEX[match[2].toLowerCase()];
+    if (month) {
+      const year = resolveYear(month, day, today, match[3]);
+      const date = safeDate(year, month, day);
+      if (date) return finish(date, match);
+    }
+  }
+
+  // 5. Burmese month names: "ဒီဇင်ဘာ ၁၅" / "၁၅ ဒီဇင်ဘာ"
+  match = new RegExp(`(${MY_MONTH_PATTERN})\\s*(\\d{1,2})(?:\\s*[၊,]?\\s*(\\d{4}))?`, 'u').exec(
+    text
+  );
+  if (match) {
+    const month = MY_MONTH_INDEX.find(([name]) => name === match?.[1])?.[1];
+    const day = Number(match[2]);
+    if (month) {
+      const year = resolveYear(month, day, today, match[3]);
+      const date = safeDate(year, month, day);
+      if (date) return finish(date, match);
+    }
+  }
+
+  match = new RegExp(
+    `(?<!\\d)(\\d{1,2})\\s*(${MY_MONTH_PATTERN})(?:\\s*[၊,]?\\s*(\\d{4}))?`,
+    'u'
+  ).exec(text);
+  if (match) {
+    const day = Number(match[1]);
+    const month = MY_MONTH_INDEX.find(([name]) => name === match?.[2])?.[1];
+    if (month) {
+      const year = resolveYear(month, day, today, match[3]);
+      const date = safeDate(year, month, day);
+      if (date) return finish(date, match);
+    }
+  }
+
+  // 6. Relative day words (English + Burmese)
+  const relativeDays: Array<[RegExp, number]> = [
+    [/\bday before yesterday\b/i, -2],
+    [/(?:တစ်နေ့က|အရင်နေ့က|တနေ့က)/u, -2],
+    [/\byesterday\b/i, -1],
+    [/\blast night\b/i, -1],
+    [/မနေ့က/u, -1],
+    [/\btoday\b/i, 0],
+    [/\btonight\b/i, 0],
+    [/(?:ဒီနေ့|ယနေ့|ဒီည)/u, 0],
+    [/\btomorrow\b/i, 1],
+    [/မနက်ဖြန်/u, 1],
+  ];
+  for (const [pattern, offset] of relativeDays) {
+    match = pattern.exec(text);
+    if (match) return finish(addDays(today, offset), match);
+  }
+
+  // 7. "3 days ago"
+  match = /\b(\d{1,2})\s+days?\s+ago\b/i.exec(text);
+  if (match) {
+    return finish(addDays(today, -Number(match[1])), match);
+  }
+
+  // 8. Weekdays: "last friday", "this friday", bare "friday"
+  match = new RegExp(`\\b(last|this)\\s+(${EN_WEEKDAY_PATTERN})\\b`, 'i').exec(text);
+  if (match) {
+    const target = EN_WEEKDAY_INDEX[match[2].toLowerCase()];
+    if (target !== undefined) {
+      return finish(resolveWeekday(target, today, match[1].toLowerCase() as 'last' | 'this'), match);
+    }
+  }
+
+  match = new RegExp(`\\b(${EN_WEEKDAY_PATTERN})\\b`, 'i').exec(text);
+  if (match) {
+    const target = EN_WEEKDAY_INDEX[match[1].toLowerCase()];
+    if (target !== undefined) {
+      return finish(resolveWeekday(target, today, 'this'), match);
+    }
+  }
+
+  match = new RegExp(`(ပြီးခဲ့သော)?\\s*(${MY_WEEKDAY_PATTERN})(?:နေ့)?`, 'u').exec(text);
+  if (match) {
+    const target = MY_WEEKDAY_INDEX.find(([name]) => name === match?.[2])?.[1];
+    if (target !== undefined) {
+      return finish(resolveWeekday(target, today, match[1] ? 'last' : 'this'), match);
+    }
+  }
+
+  // 9. "last week"
+  match = /\blast week\b/i.exec(text);
+  if (match) return finish(addDays(today, -7), match);
+
+  return { date: todayStr, range: null, matched: false };
+}
+
+function detectGift(text: string): GiftDetection {
+  const ranges: TextRange[] = [];
+  let isGift = false;
+
+  for (const pattern of GIFT_PATTERNS) {
+    const match = pattern.exec(text);
+    if (!match) continue;
+    isGift = true;
+    ranges.push({ start: match.index, end: match.index + match[0].length });
+  }
+
+  let personName: string | null = null;
+  const personPatterns = [
+    /\bfrom\s+([a-z][a-z'’-]{1,30})/i,
+    /\b([a-z][a-z'’-]{1,30})\s+(?:gave|gifted|sent)\s+me\b/i,
+  ];
+  for (const pattern of personPatterns) {
+    const match = pattern.exec(text);
+    if (!match) continue;
+    const candidate = match[1];
+    if (PERSON_STOPWORDS.has(candidate.toLowerCase())) continue;
+    personName = candidate.charAt(0).toUpperCase() + candidate.slice(1);
+    break;
+  }
+
+  return { isGift, personName, ranges };
+}
+
+function resolveGiftCategory(categories: TransactionCategory[]): TransactionCategory | null {
+  const pool = categories.filter(
+    (category) => category.kind === 'income' || category.kind === 'both'
+  );
+  return (
+    pool.find((category) => category.defaultKey === 'gifts') ??
+    pool.find((category) => /gift|present|လက်ဆောင်/i.test(category.name)) ??
+    null
+  );
+}
 
 function normalizeDigits(text: string): string {
   return text.replace(/[၀-၉]/g, (char) => BURMESE_DIGITS[char] ?? char);
@@ -775,6 +1184,7 @@ export function parseSmartLog(
 ): SmartLogParseResult {
   const raw = (input ?? '').trim();
   const fallbackType = options.fallbackType ?? 'expense';
+  const todayStr = localDateString(new Date());
 
   if (!raw) {
     return {
@@ -784,6 +1194,11 @@ export function parseSmartLog(
       toAccountId: null,
       categoryId: null,
       note: '',
+      date: todayStr,
+      dateMatched: false,
+      isGift: false,
+      giftMatched: false,
+      personName: null,
       amountMatched: false,
       accountMatched: false,
       categoryMatched: false,
@@ -792,12 +1207,18 @@ export function parseSmartLog(
   }
 
   const normalizedText = normalizeDigits(raw);
-  const typeInfo = detectType(normalizedText, fallbackType);
-  const amountInfo = extractAmount(normalizedText);
-  const { mentions, tokens } = findAccountMentions(
-    normalizedText,
-    options.accounts
-  );
+  const dateInfo = extractDate(normalizedText);
+  const giftInfo = detectGift(normalizedText);
+  const dateRanges: TextRange[] = dateInfo.range ? [dateInfo.range] : [];
+  // Blank the date phrase before amount/account detection so "dec 15" or
+  // "15/12" is never mistaken for a monetary amount.
+  const workingText = blankRanges(normalizedText, dateRanges);
+
+  const typeInfo = giftInfo.isGift
+    ? { type: 'income' as TransactionType, matched: true }
+    : detectType(workingText, fallbackType);
+  const amountInfo = extractAmount(workingText);
+  const { mentions, tokens } = findAccountMentions(workingText, options.accounts);
   const accountInfo = resolveAccounts(
     mentions,
     tokens,
@@ -806,17 +1227,20 @@ export function parseSmartLog(
     options.recentAccountId
   );
 
-  const removedRanges: TextRange[] = accountInfo.ranges;
+  const removedRanges: TextRange[] = [...accountInfo.ranges, ...dateRanges];
   if (amountInfo.range) removedRanges.push(amountInfo.range);
 
   const categoryText = blankRanges(normalizedText, removedRanges);
-  const categoryInfo = detectCategory(
-    categoryText,
-    options.categories,
-    typeInfo.type
-  );
+  let categoryInfo = detectCategory(categoryText, options.categories, typeInfo.type);
+  if (giftInfo.isGift) {
+    const giftCategory = resolveGiftCategory(options.categories);
+    if (giftCategory) {
+      categoryInfo = { categoryId: giftCategory.id, matched: true };
+    }
+  }
 
-  const note = cleanupNote(blankRanges(raw, removedRanges));
+  const noteRemovedRanges = [...removedRanges, ...giftInfo.ranges];
+  const note = cleanupNote(blankRanges(raw, noteRemovedRanges));
 
   return {
     type: typeInfo.type,
@@ -825,6 +1249,11 @@ export function parseSmartLog(
     toAccountId: accountInfo.toAccountId,
     categoryId: categoryInfo.categoryId,
     note,
+    date: dateInfo.date,
+    dateMatched: dateInfo.matched,
+    isGift: giftInfo.isGift,
+    giftMatched: giftInfo.isGift,
+    personName: giftInfo.personName,
     amountMatched: amountInfo.amount !== null,
     accountMatched: accountInfo.accountMatched,
     categoryMatched: categoryInfo.matched,

@@ -9,6 +9,7 @@ export {
   playPop,
   playSaveChime,
   playShutterClick,
+  playSoftPop,
   playSwoosh,
   playThemeSwitch,
   setSoundEnabled,

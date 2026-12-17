@@ -317,3 +317,29 @@ export function playPop(): void {
     // ignore audio restrictions
   }
 }
+
+/** Soft airy pop when push-to-talk recording begins */
+export function playSoftPop(): void {
+  if (!globalSoundEnabled) return;
+  try {
+    const ctx = getAudioContext();
+    if (!ctx) return;
+    playTone(ctx, {
+      type: 'sine',
+      freq: 520,
+      slideTo: 760,
+      dur: 0.09,
+      peak: 0.032,
+      attack: 0.008,
+    });
+    playNoiseBurst(ctx, {
+      dur: 0.05,
+      peak: 0.012,
+      filterType: 'bandpass',
+      freq: 1400,
+      q: 1.6,
+    });
+  } catch {
+    // ignore audio restrictions
+  }
+}

@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { motion } from 'framer-motion';
-import { ChevronLeft, ChevronRight, Plus, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Gift, Plus, X } from 'lucide-react';
 import { CurrencyCode, Language, Transaction } from '../../types/finance';
 import { Translations } from '../../i18n/translations';
 import { convertCurrency, formatCurrency } from '../../utils/currency';
@@ -52,7 +52,13 @@ export function MonthlyCalendarView({
   const dailyTotals = useMemo(() => {
     const map = new Map<
       string,
-      { expense: number; income: number; hasTransfer: boolean; count: number }
+      {
+        expense: number;
+        income: number;
+        hasTransfer: boolean;
+        hasGift: boolean;
+        count: number;
+      }
     >();
 
     for (const tx of transactions) {
@@ -61,12 +67,14 @@ export function MonthlyCalendarView({
         expense: 0,
         income: 0,
         hasTransfer: false,
+        hasGift: false,
         count: 0,
       };
       const amt = convertCurrency(tx.amount, tx.currency, currency);
       if (tx.type === 'expense') entry.expense += amt;
       else if (tx.type === 'income') entry.income += amt;
       else entry.hasTransfer = true;
+      if (tx.isGift) entry.hasGift = true;
       entry.count += 1;
       map.set(tx.date, entry);
     }
@@ -190,6 +198,19 @@ export function MonthlyCalendarView({
                 {/* Activity indicator dots */}
                 {summary && (
                   <span className="flex items-center gap-0.5">
+                    {summary.hasGift && (
+                      <span
+                        title={t.giftBadge}
+                        aria-label={t.giftBadge}
+                        className={`inline-flex items-center justify-center w-3.5 h-3.5 rounded-full ${
+                          isSelected
+                            ? 'bg-emerald-300/30 text-emerald-200'
+                            : 'bg-emerald-100 text-emerald-600'
+                        }`}
+                      >
+                        <Gift className="w-2.5 h-2.5" />
+                      </span>
+                    )}
                     {summary.income > 0 && (
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
                     )}

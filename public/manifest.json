@@ -9,6 +9,47 @@
   "background_color": "#e9eff6",
   "theme_color": "#e9eff6",
   "categories": ["finance", "productivity"],
+  "shortcuts": [
+    {
+      "name": "Quick Add Expense",
+      "short_name": "Add Expense",
+      "description": "Open a new transaction form to log a spending entry quickly.",
+      "url": "/?shortcut=expense",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Voice Log",
+      "short_name": "Voice Log",
+      "description": "Speak a transaction in English or Burmese and log it instantly.",
+      "url": "/?shortcut=voice",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Split Bills",
+      "short_name": "Split Bills",
+      "description": "Open shared split bills and settle up with friends or partners.",
+      "url": "/?shortcut=split",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ],
   "icons": [
     {
       "src": "/icon-192.png",

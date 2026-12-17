@@ -136,6 +136,10 @@ export interface Transaction {
   /** YYYY-MM-DD */
   date: string;
   createdAt: string;
+  /** True when this is a money-given / received-gift entry (never a debt). */
+  isGift?: boolean;
+  /** Optional giver name for gift entries (e.g. Mom, Grace, Friend). */
+  personName?: string;
 }
 
 export interface CurrencyMeta {
