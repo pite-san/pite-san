@@ -32,6 +32,8 @@ if (isFirebaseConfigured) {
   googleProvider = new GoogleAuthProvider();
 
   try {
+    // persistentLocalCache is the modern equivalent of enableIndexedDbPersistence:
+    // it queues signed-in offline edits in IndexedDB and syncs them when online.
     db = initializeFirestore(app, {
       localCache: persistentLocalCache({
         tabManager: persistentMultipleTabManager(),

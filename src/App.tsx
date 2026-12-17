@@ -60,7 +60,6 @@ import {
 import { auth, googleProvider, isFirebaseConfigured } from './services/firebase';
 import {
   deleteUserCloudData,
-  fetchUserProfileFromCloud,
   fetchWorkspaceFromCloud,
   normalizeThemeId,
   pushUserProfileToCloud,
@@ -280,17 +279,49 @@ function workspaceFingerprints(state: LocalWorkspaceState) {
   };
 }
 
-/**
- * Returns true only when the local workspace contains data the user created
- * or customized beyond the starter/demo seed data.
- */
-function hasUserCreatedNonDefaultData(state: LocalWorkspaceState): boolean {
-  return (
-    JSON.stringify(state.accounts) !== JSON.stringify(SEED_ACCOUNTS) ||
-    JSON.stringify(state.transactions) !== JSON.stringify(SEED_TRANSACTIONS) ||
-    JSON.stringify(state.categories) !== JSON.stringify(SEED_CATEGORIES) ||
-    JSON.stringify(state.splitBills) !== JSON.stringify(SEED_SPLIT_BILLS)
-  );
+function clearLocalWorkspaceStorage() {
+  try {
+    const keys: string[] = [];
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const key = localStorage.key(i);
+      if (key && key.startsWith('suu-buu:')) keys.push(key);
+    }
+    keys.forEach((key) => localStorage.removeItem(key));
+  } catch {
+    // ignore
+  }
+}
+
+function persistWorkspaceToLocalStorage(
+  state: LocalWorkspaceState,
+  profile: UserProfile
+) {
+  try {
+    localStorage.setItem(STORAGE_ACCOUNTS_KEY, JSON.stringify(state.accounts));
+    localStorage.setItem(
+      STORAGE_TRANSACTIONS_KEY,
+      JSON.stringify(state.transactions)
+    );
+    localStorage.setItem(STORAGE_CATEGORIES_KEY, JSON.stringify(state.categories));
+    localStorage.setItem(STORAGE_SPLIT_BILLS_KEY, JSON.stringify(state.splitBills));
+    localStorage.setItem(
+      STORAGE_PAYMENT_DETAILS_KEY,
+      JSON.stringify(state.paymentDetails)
+    );
+    localStorage.setItem(STORAGE_LANG_KEY, state.lang);
+    localStorage.setItem(STORAGE_CURRENCY_KEY, state.currency);
+    localStorage.setItem(STORAGE_SOUND_KEY, String(state.soundEnabled));
+    localStorage.setItem(STORAGE_HAPTIC_KEY, String(state.hapticEnabled));
+    localStorage.setItem(STORAGE_THEME_KEY, state.theme);
+    localStorage.setItem(
+      STORAGE_REMINDER_ENABLED_KEY,
+      String(state.dailyReminderEnabled)
+    );
+    localStorage.setItem(STORAGE_REMINDER_TIME_KEY, state.dailyReminderTime);
+    localStorage.setItem(STORAGE_PROFILE_KEY, JSON.stringify(profile));
+  } catch {
+    // ignore
+  }
 }
 
 function shiftMonthKey(monthKey: string, delta: number): string {
@@ -367,7 +398,7 @@ export function App() {
       toastTimerRef.current = null;
     }, 2200);
   };
-  const cloudHydratedRef = useRef(false);
+  const cloudReadyRef = useRef(false);
   const activeUidRef = useRef<string | null>(null);
   const lastSyncedFingerprintRef = useRef({
     accounts: '',
@@ -378,6 +409,15 @@ export function App() {
   });
   const pendingCloudPushRef = useRef<WorkspacePayload>({});
   const cloudPushTimerRef = useRef<number | null>(null);
+
+  /** Cancels the pending debounced Firestore write and drops its queued payload. */
+  const cancelPendingCloudPush = () => {
+    if (cloudPushTimerRef.current !== null) {
+      window.clearTimeout(cloudPushTimerRef.current);
+      cloudPushTimerRef.current = null;
+    }
+    pendingCloudPushRef.current = {};
+  };
 
   const [mainTab, setMainTab] = useState<MainTab>('accounts');
   const [filterTab, setFilterTab] = useState<FilterTab>('all');
@@ -421,6 +461,79 @@ export function App() {
   const [voucherBillId, setVoucherBillId] = useState<string | null>(null);
   const [voucherParticipantId, setVoucherParticipantId] = useState<string | null>(null);
   const [paymentSettingsOpen, setPaymentSettingsOpen] = useState(false);
+
+  /**
+   * Replaces all local workspace state + localStorage with the clean default
+   * workspace. Used for brand-new cloud accounts and resets — never pushes.
+   */
+  const applyCleanWorkspaceState = (options?: { clearStorage?: boolean }) => {
+    const cleanAccounts = SEED_ACCOUNTS;
+    const cleanCategories = SEED_CATEGORIES;
+    const cleanTransactions: Transaction[] = [];
+    const cleanSplitBills: SplitBill[] = [];
+    const cleanPaymentDetails = DEFAULT_PAYMENT_DETAILS;
+    const cleanProfile = EMPTY_PROFILE;
+
+    cancelPendingCloudPush();
+    if (options?.clearStorage) {
+      clearLocalWorkspaceStorage();
+    }
+
+    const cleanState: LocalWorkspaceState = {
+      accounts: cleanAccounts,
+      transactions: cleanTransactions,
+      categories: cleanCategories,
+      splitBills: cleanSplitBills,
+      lang: 'en',
+      currency: 'IDR',
+      soundEnabled: true,
+      hapticEnabled: true,
+      dailyReminderEnabled: true,
+      dailyReminderTime: '20:00',
+      paymentDetails: cleanPaymentDetails,
+      theme: 'alabaster',
+    };
+    lastSyncedFingerprintRef.current = workspaceFingerprints(cleanState);
+    persistWorkspaceToLocalStorage(cleanState, cleanProfile);
+
+    setAccounts(cleanAccounts);
+    setTransactions(cleanTransactions);
+    setCategories(cleanCategories);
+    setSplitBills(cleanSplitBills);
+    setPaymentDetails(cleanPaymentDetails);
+    setLang('en');
+    setCurrency('IDR');
+    setSoundEnabled(true);
+    setHapticEnabled(true);
+    setDailyReminderEnabled(true);
+    setDailyReminderTime('20:00');
+    setTheme('alabaster');
+    setProfile(cleanProfile);
+    setFilterTab('all');
+    setSearchQuery('');
+    setSelectedCalendarDate(null);
+    setActiveMonth(new Date().toISOString().slice(0, 7));
+    setAudioEngineEnabled(true);
+    setHapticsEnabled(true);
+
+    return {
+      accounts: cleanAccounts,
+      transactions: cleanTransactions,
+      categories: cleanCategories,
+      splitBills: cleanSplitBills,
+      preferences: {
+        lang: 'en' as Language,
+        currency: 'IDR' as CurrencyCode,
+        soundEnabled: true,
+        hapticEnabled: true,
+        dailyReminderEnabled: true,
+        dailyReminderTime: '20:00',
+        paymentDetails: cleanPaymentDetails,
+        theme: 'alabaster' as ThemeId,
+      },
+    };
+  };
+
 
   const t = TRANSLATIONS[lang];
 
@@ -549,8 +662,11 @@ export function App() {
   useEffect(() => {
     if (!isFirebaseConfigured || !auth) return;
     return onAuthStateChanged(auth, (nextUser) => {
+      // Any sign-in / sign-out / user change locks cloud writes immediately and
+      // cancels any pending debounced push.
+      cloudReadyRef.current = false;
+      cancelPendingCloudPush();
       setUser(nextUser);
-      cloudHydratedRef.current = false;
       if (!nextUser) {
         setSyncStatus('local');
         return;
@@ -576,29 +692,6 @@ export function App() {
       } catch {
         // ignore
       }
-
-      // Pre-fill empty profile fields from Firebase Auth.
-      setProfile((prev) => {
-        if (prev.username || prev.phone || prev.email) return prev;
-        const next = {
-          username: nextUser.displayName ?? '',
-          phone: nextUser.phoneNumber ?? '',
-          email: nextUser.email ?? '',
-        };
-        if (!next.username && !next.phone && !next.email) return prev;
-        return next;
-      });
-
-      // Load synced profile from Firestore (best effort, bounded timeout).
-      void fetchUserProfileFromCloud(nextUser.uid).then((cloudProfile) => {
-        if (!cloudProfile) return;
-        if (!cloudProfile.username && !cloudProfile.phone && !cloudProfile.email) return;
-        setProfile((prev) => ({
-          username: cloudProfile.username || prev.username,
-          phone: cloudProfile.phone || prev.phone,
-          email: cloudProfile.email || prev.email,
-        }));
-      });
     });
   }, []);
 
@@ -608,6 +701,7 @@ export function App() {
     transactions,
     categories,
     splitBills,
+    profile,
     lang,
     currency,
     soundEnabled,
@@ -622,6 +716,7 @@ export function App() {
     transactions,
     categories,
     splitBills,
+    profile,
     lang,
     currency,
     soundEnabled,
@@ -632,12 +727,19 @@ export function App() {
     theme,
   };
 
-  const applyCloudSnapshot = (data: WorkspaceSnapshotData) => {
+  /**
+   * Applies a live Firestore snapshot (unlike sign-in hydration this keeps
+   * slices missing from the snapshot — e.g. our own echoed doc — untouched).
+   * Fingerprints are recorded first so the auto-save effects never echo the
+   * cloud data back to Firestore.
+   */
+  const applyLiveCloudSnapshot = (data: WorkspaceSnapshotData) => {
     const snap = latestLocalStateRef.current;
     const nextAccounts = data.accounts ?? snap.accounts;
     const nextTransactions = data.transactions ?? snap.transactions;
     const nextCategories = data.categories ?? snap.categories;
     const nextSplitBills = data.splitBills ?? snap.splitBills;
+    const nextProfile = data.profile ?? snap.profile;
     const nextPrefs = data.preferences
       ? {
           lang: data.preferences.lang ?? snap.lang,
@@ -670,20 +772,77 @@ export function App() {
           theme: snap.theme,
         };
 
-    // Record the hydrated values so the push effects below don't echo cloud
-    // data straight back to Firestore.
-    lastSyncedFingerprintRef.current = workspaceFingerprints({
+    const nextState: LocalWorkspaceState = {
       accounts: nextAccounts,
       transactions: nextTransactions,
       categories: nextCategories,
       splitBills: nextSplitBills,
       ...nextPrefs,
-    });
+    };
+
+    // Record hydrated values so the push effects below never echo cloud data
+    // straight back to Firestore.
+    lastSyncedFingerprintRef.current = workspaceFingerprints(nextState);
+    persistWorkspaceToLocalStorage(nextState, nextProfile);
 
     setAccounts(nextAccounts);
     setTransactions(nextTransactions);
     setCategories(nextCategories);
     setSplitBills(nextSplitBills);
+    setProfile(nextProfile);
+    setLang(nextPrefs.lang);
+    setCurrency(nextPrefs.currency);
+    setSoundEnabled(nextPrefs.soundEnabled);
+    setHapticEnabled(nextPrefs.hapticEnabled);
+    setDailyReminderEnabled(nextPrefs.dailyReminderEnabled);
+    setDailyReminderTime(nextPrefs.dailyReminderTime);
+    setPaymentDetails(nextPrefs.paymentDetails);
+    setTheme(nextPrefs.theme);
+  };
+
+  /**
+   * Strict cloud-wins hydration on sign-in. Every slice comes from Firestore,
+   * falling back to clean defaults for missing slices — never old local data.
+   */
+  const hydrateFromCloud = (data: WorkspaceSnapshotData) => {
+    const prefs = data.preferences;
+    const nextAccounts = data.accounts ?? SEED_ACCOUNTS;
+    const nextTransactions = data.transactions ?? [];
+    const nextCategories = data.categories ?? SEED_CATEGORIES;
+    const nextSplitBills = data.splitBills ?? [];
+    const nextProfile = data.profile ?? EMPTY_PROFILE;
+    const nextPrefs = {
+      lang: prefs?.lang ?? ('en' as Language),
+      currency: prefs?.currency ?? ('IDR' as CurrencyCode),
+      soundEnabled:
+        typeof prefs?.soundEnabled === 'boolean' ? prefs.soundEnabled : true,
+      hapticEnabled:
+        typeof prefs?.hapticEnabled === 'boolean' ? prefs.hapticEnabled : true,
+      dailyReminderEnabled:
+        typeof prefs?.dailyReminderEnabled === 'boolean'
+          ? prefs.dailyReminderEnabled
+          : true,
+      dailyReminderTime: prefs?.dailyReminderTime ?? '20:00',
+      paymentDetails: prefs?.paymentDetails ?? DEFAULT_PAYMENT_DETAILS,
+      theme: normalizeThemeId(prefs?.theme) ?? ('alabaster' as ThemeId),
+    };
+
+    const nextState: LocalWorkspaceState = {
+      accounts: nextAccounts,
+      transactions: nextTransactions,
+      categories: nextCategories,
+      splitBills: nextSplitBills,
+      ...nextPrefs,
+    };
+
+    lastSyncedFingerprintRef.current = workspaceFingerprints(nextState);
+    persistWorkspaceToLocalStorage(nextState, nextProfile);
+
+    setAccounts(nextAccounts);
+    setTransactions(nextTransactions);
+    setCategories(nextCategories);
+    setSplitBills(nextSplitBills);
+    setProfile(nextProfile);
     setLang(nextPrefs.lang);
     setCurrency(nextPrefs.currency);
     setSoundEnabled(nextPrefs.soundEnabled);
@@ -695,7 +854,8 @@ export function App() {
   };
 
   const scheduleCloudPush = (payload: WorkspacePayload) => {
-    if (!activeUidRef.current) return;
+    // Hard gate: no Firestore writes before cloud hydration has completed.
+    if (!activeUidRef.current || !cloudReadyRef.current) return;
     pendingCloudPushRef.current = { ...pendingCloudPushRef.current, ...payload };
     setSyncStatus(navigator.onLine ? 'syncing' : 'offline');
 
@@ -708,7 +868,13 @@ export function App() {
       const uid = activeUidRef.current;
       const toPush = pendingCloudPushRef.current;
       pendingCloudPushRef.current = {};
-      if (!uid || Object.keys(toPush).length === 0) return;
+      if (
+        !uid ||
+        !cloudReadyRef.current ||
+        Object.keys(toPush).length === 0
+      ) {
+        return;
+      }
 
       pushWorkspaceToCloud(uid, toPush)
         .then(() => {
@@ -733,94 +899,52 @@ export function App() {
   useEffect(() => {
     if (!user) {
       activeUidRef.current = null;
-      cloudHydratedRef.current = false;
-      if (cloudPushTimerRef.current !== null) {
-        window.clearTimeout(cloudPushTimerRef.current);
-        cloudPushTimerRef.current = null;
-      }
-      pendingCloudPushRef.current = {};
+      cloudReadyRef.current = false;
+      cancelPendingCloudPush();
       return;
     }
 
     const uid = user.uid;
     activeUidRef.current = uid;
-    cloudHydratedRef.current = false;
+    cloudReadyRef.current = false;
+    cancelPendingCloudPush();
     let cancelled = false;
     let unsubscribe: (() => void) | null = null;
-
-    const seedLocalDataIfNeeded = async () => {
-      const snap = latestLocalStateRef.current;
-      lastSyncedFingerprintRef.current = workspaceFingerprints(snap);
-
-      // Never seed starter/demo data into an empty cloud workspace.
-      if (!hasUserCreatedNonDefaultData(snap)) {
-        setSyncStatus(navigator.onLine ? 'synced' : 'offline');
-        return;
-      }
-
-      setSyncStatus(navigator.onLine ? 'syncing' : 'offline');
-      try {
-        const pushPromise = pushWorkspaceToCloud(uid, {
-          accounts: snap.accounts,
-          transactions: snap.transactions,
-          categories: snap.categories,
-          splitBills: snap.splitBills,
-          preferences: {
-            lang: snap.lang,
-            currency: snap.currency,
-            soundEnabled: snap.soundEnabled,
-            hapticEnabled: snap.hapticEnabled,
-            dailyReminderEnabled: snap.dailyReminderEnabled,
-            dailyReminderTime: snap.dailyReminderTime,
-            paymentDetails: snap.paymentDetails,
-            theme: snap.theme,
-          },
-        });
-        // Never let the initial seed write hold the header on "Syncing".
-        await Promise.race([
-          pushPromise,
-          new Promise<void>((resolve) => window.setTimeout(resolve, 4000)),
-        ]);
-        if (!cancelled) {
-          setSyncStatus(navigator.onLine ? 'synced' : 'offline');
-        }
-      } catch {
-        if (!cancelled) setSyncStatus('offline');
-      }
-    };
 
     const start = async () => {
       setSyncStatus(navigator.onLine ? 'syncing' : 'offline');
 
-      // Cloud Firestore is the source of truth: fetch existing data FIRST.
+      // Cloud Firestore is the ONLY source of truth: fetch from the server
+      // FIRST. Local browser data is never pushed up on sign-in.
       const cloud = await fetchWorkspaceFromCloud(uid);
-      if (cancelled) return;
+      if (cancelled || activeUidRef.current !== uid) return;
 
       if (cloud.exists) {
-        applyCloudSnapshot(cloud.data);
-        cloudHydratedRef.current = true;
+        hydrateFromCloud(cloud.data);
+        if (cancelled || activeUidRef.current !== uid) return;
+        cloudReadyRef.current = true;
         setSyncStatus(
           cloud.data.fromCache || !navigator.onLine ? 'offline' : 'synced'
         );
       } else {
-        cloudHydratedRef.current = true;
-        await seedLocalDataIfNeeded();
-        if (cancelled) return;
+        // Brand-new / completely empty account: clean default workspace only.
+        applyCleanWorkspaceState();
+        if (cancelled || activeUidRef.current !== uid) return;
+        cloudReadyRef.current = true;
+        setSyncStatus(navigator.onLine ? 'synced' : 'offline');
       }
 
       unsubscribe = subscribeWorkspaceCloud(
         uid,
         (data, isEmpty) => {
           if (cancelled || isEmpty) return;
-          // Ignore cached snapshots so stale local cache never overwrites the
-          // authoritative data we already fetched from the server.
+          if (!cloudReadyRef.current) return;
+          // Ignore cached/optimistic snapshots so stale cache never overwrites
+          // authoritative server data we already hydrated from.
           if (data.fromCache) return;
-
-          // Never let listener metadata set "syncing": local writes resolve
-          // status via their own setDoc promise.
           if (data.hasPendingWrites) return;
 
-          applyCloudSnapshot(data);
+          applyLiveCloudSnapshot(data);
           setSyncStatus(navigator.onLine ? 'synced' : 'offline');
         },
         () => {
@@ -837,19 +961,15 @@ export function App() {
       if (activeUidRef.current === uid) {
         activeUidRef.current = null;
       }
-      cloudHydratedRef.current = false;
-      if (cloudPushTimerRef.current !== null) {
-        window.clearTimeout(cloudPushTimerRef.current);
-        cloudPushTimerRef.current = null;
-      }
-      pendingCloudPushRef.current = {};
+      cloudReadyRef.current = false;
+      cancelPendingCloudPush();
     };
   }, [user]);
 
   // Push local changes to Firestore in the background (debounced), only after
   // cloud hydration has completed and only for slices that actually changed.
   useEffect(() => {
-    if (!user || !cloudHydratedRef.current) return;
+    if (!user || !cloudReadyRef.current) return;
     const fp = JSON.stringify(accounts);
     if (fp === lastSyncedFingerprintRef.current.accounts) return;
     lastSyncedFingerprintRef.current.accounts = fp;
@@ -857,7 +977,7 @@ export function App() {
   }, [accounts, user]);
 
   useEffect(() => {
-    if (!user || !cloudHydratedRef.current) return;
+    if (!user || !cloudReadyRef.current) return;
     const fp = JSON.stringify(transactions);
     if (fp === lastSyncedFingerprintRef.current.transactions) return;
     lastSyncedFingerprintRef.current.transactions = fp;
@@ -865,7 +985,7 @@ export function App() {
   }, [transactions, user]);
 
   useEffect(() => {
-    if (!user || !cloudHydratedRef.current) return;
+    if (!user || !cloudReadyRef.current) return;
     const fp = JSON.stringify(categories);
     if (fp === lastSyncedFingerprintRef.current.categories) return;
     lastSyncedFingerprintRef.current.categories = fp;
@@ -873,7 +993,7 @@ export function App() {
   }, [categories, user]);
 
   useEffect(() => {
-    if (!user || !cloudHydratedRef.current) return;
+    if (!user || !cloudReadyRef.current) return;
     const fp = JSON.stringify(splitBills);
     if (fp === lastSyncedFingerprintRef.current.splitBills) return;
     lastSyncedFingerprintRef.current.splitBills = fp;
@@ -881,7 +1001,7 @@ export function App() {
   }, [splitBills, user]);
 
   useEffect(() => {
-    if (!user || !cloudHydratedRef.current) return;
+    if (!user || !cloudReadyRef.current) return;
     const prefs = {
       lang,
       currency,
@@ -931,37 +1051,24 @@ export function App() {
     return true;
   };
 
-  const clearLocalWorkspaceStorage = () => {
-    try {
-      const keys: string[] = [];
-      for (let i = 0; i < localStorage.length; i += 1) {
-        const key = localStorage.key(i);
-        if (key && key.startsWith('suu-buu:')) keys.push(key);
-      }
-      keys.forEach((key) => localStorage.removeItem(key));
-    } catch {
-      // ignore
-    }
-  };
-
   const persistLocalWorkspaceNow = () => {
-    try {
-      localStorage.setItem(STORAGE_ACCOUNTS_KEY, JSON.stringify(accounts));
-      localStorage.setItem(STORAGE_TRANSACTIONS_KEY, JSON.stringify(transactions));
-      localStorage.setItem(STORAGE_CATEGORIES_KEY, JSON.stringify(categories));
-      localStorage.setItem(STORAGE_SPLIT_BILLS_KEY, JSON.stringify(splitBills));
-      localStorage.setItem(STORAGE_PAYMENT_DETAILS_KEY, JSON.stringify(paymentDetails));
-      localStorage.setItem(STORAGE_LANG_KEY, lang);
-      localStorage.setItem(STORAGE_CURRENCY_KEY, currency);
-      localStorage.setItem(STORAGE_SOUND_KEY, String(soundEnabled));
-      localStorage.setItem(STORAGE_HAPTIC_KEY, String(hapticEnabled));
-      localStorage.setItem(STORAGE_THEME_KEY, theme);
-      localStorage.setItem(STORAGE_REMINDER_ENABLED_KEY, String(dailyReminderEnabled));
-      localStorage.setItem(STORAGE_REMINDER_TIME_KEY, dailyReminderTime);
-      localStorage.setItem(STORAGE_PROFILE_KEY, JSON.stringify(profile));
-    } catch {
-      // ignore
-    }
+    persistWorkspaceToLocalStorage(
+      {
+        accounts,
+        transactions,
+        categories,
+        splitBills,
+        lang,
+        currency,
+        soundEnabled,
+        hapticEnabled,
+        dailyReminderEnabled,
+        dailyReminderTime,
+        paymentDetails,
+        theme,
+      },
+      profile
+    );
   };
 
   const currentPreferences = () => ({
@@ -979,7 +1086,7 @@ export function App() {
     persistLocalWorkspaceNow();
 
     const uid = activeUidRef.current;
-    if (uid && cloudHydratedRef.current) {
+    if (uid && cloudReadyRef.current) {
       if (cloudPushTimerRef.current !== null) {
         window.clearTimeout(cloudPushTimerRef.current);
         cloudPushTimerRef.current = null;
@@ -1018,7 +1125,7 @@ export function App() {
     } catch {
       // ignore
     }
-    if (user) {
+    if (user && cloudReadyRef.current) {
       void pushUserProfileToCloud(user.uid, nextProfile);
     }
     playSaveChime();
@@ -1057,83 +1164,11 @@ export function App() {
     showToast(t.savedToast);
   };
 
-  const resetToCleanDefaults = (options?: { clearStorage?: boolean }) => {
-    const cleanAccounts = SEED_ACCOUNTS;
-    const cleanCategories = SEED_CATEGORIES;
-    const cleanTransactions: Transaction[] = [];
-    const cleanSplitBills: SplitBill[] = [];
-    const cleanPaymentDetails = DEFAULT_PAYMENT_DETAILS;
-    const cleanProfile = EMPTY_PROFILE;
-
-    if (options?.clearStorage) {
-      clearLocalWorkspaceStorage();
-    }
-
-    if (cloudPushTimerRef.current !== null) {
-      window.clearTimeout(cloudPushTimerRef.current);
-      cloudPushTimerRef.current = null;
-    }
-    pendingCloudPushRef.current = {};
-
-    const cleanState: LocalWorkspaceState = {
-      accounts: cleanAccounts,
-      transactions: cleanTransactions,
-      categories: cleanCategories,
-      splitBills: cleanSplitBills,
-      lang: 'en',
-      currency: 'IDR',
-      soundEnabled: true,
-      hapticEnabled: true,
-      dailyReminderEnabled: true,
-      dailyReminderTime: '20:00',
-      paymentDetails: cleanPaymentDetails,
-      theme: 'alabaster',
-    };
-    lastSyncedFingerprintRef.current = workspaceFingerprints(cleanState);
-
-    setAccounts(cleanAccounts);
-    setTransactions(cleanTransactions);
-    setCategories(cleanCategories);
-    setSplitBills(cleanSplitBills);
-    setPaymentDetails(cleanPaymentDetails);
-    setLang('en');
-    setCurrency('IDR');
-    setSoundEnabled(true);
-    setHapticEnabled(true);
-    setDailyReminderEnabled(true);
-    setDailyReminderTime('20:00');
-    setTheme('alabaster');
-    setProfile(cleanProfile);
-    setFilterTab('all');
-    setSearchQuery('');
-    setSelectedCalendarDate(null);
-    setActiveMonth(new Date().toISOString().slice(0, 7));
-    setAudioEngineEnabled(true);
-    setHapticsEnabled(true);
-
-    return {
-      accounts: cleanAccounts,
-      transactions: cleanTransactions,
-      categories: cleanCategories,
-      splitBills: cleanSplitBills,
-      preferences: {
-        lang: 'en' as Language,
-        currency: 'IDR' as CurrencyCode,
-        soundEnabled: true,
-        hapticEnabled: true,
-        dailyReminderEnabled: true,
-        dailyReminderTime: '20:00',
-        paymentDetails: cleanPaymentDetails,
-        theme: 'alabaster' as ThemeId,
-      },
-    };
-  };
-
   const handleFactoryReset = () => {
     const uid = activeUidRef.current;
-    const cleanPayload = resetToCleanDefaults({ clearStorage: true });
+    const cleanPayload = applyCleanWorkspaceState({ clearStorage: true });
 
-    if (uid && cloudHydratedRef.current) {
+    if (uid && cloudReadyRef.current) {
       setSyncStatus(navigator.onLine ? 'syncing' : 'offline');
       void (async () => {
         await deleteUserCloudData(uid);
@@ -1200,7 +1235,7 @@ export function App() {
         }
       }
 
-      resetToCleanDefaults({ clearStorage: true });
+      applyCleanWorkspaceState({ clearStorage: true });
       setTutorialOpen(false);
       if (auth) {
         await signOut(auth).catch(() => undefined);

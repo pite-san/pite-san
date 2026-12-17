@@ -3,6 +3,7 @@ import {
   deleteDoc,
   doc,
   getDoc,
+  getDocFromServer,
   getDocs,
   getDocsFromServer,
   onSnapshot,
@@ -44,6 +45,7 @@ export interface WorkspaceSnapshotData {
   categories?: TransactionCategory[];
   splitBills?: SplitBill[];
   preferences?: CloudPreferences;
+  profile?: UserProfile;
   fromCache: boolean;
   hasPendingWrites: boolean;
 }
@@ -207,7 +209,11 @@ export async function pushUserProfileToCloud(
     await withTimeout(
       setDoc(
         doc(db, 'users', uid, 'profile', 'main'),
-        stripUndefined({ ...profile, updatedAt: new Date().toISOString() })
+        stripUndefined({
+          ...profile,
+          updatedAt: new Date().toISOString(),
+          clientId: SESSION_CLIENT_ID,
+        })
       ),
       CLOUD_FETCH_TIMEOUT_MS
     );
@@ -254,6 +260,14 @@ export async function deleteUserCloudData(uid: string): Promise<void> {
   } catch {
     // Best effort — proceed with account deletion even if offline.
   }
+}
+
+function parseProfileRecord(data: Record<string, unknown>): UserProfile {
+  return {
+    username: typeof data.username === 'string' ? data.username : '',
+    phone: typeof data.phone === 'string' ? data.phone : '',
+    email: typeof data.email === 'string' ? data.email : '',
+  };
 }
 
 function parseWorkspaceSnapshot(
@@ -304,46 +318,53 @@ function hasWorkspaceContent(data: WorkspaceSnapshotData): boolean {
     data.transactions !== undefined ||
     data.categories !== undefined ||
     data.splitBills !== undefined ||
-    data.preferences !== undefined
+    data.preferences !== undefined ||
+    data.profile !== undefined
   );
 }
 
 /**
  * Fetches the user's workspace from Cloud Firestore BEFORE any local data is
- * considered for upload. Uses the server as the authoritative source and only
- * falls back to the local cache when the server cannot be reached (offline) or
- * takes longer than CLOUD_FETCH_TIMEOUT_MS (strict 4-second timeout).
+ * considered. The server is the authoritative source (getDocsFromServer).
+ * Only when the server cannot be reached (offline) do we fall back to the
+ * Firestore offline persistence cache so queued offline work can continue.
  */
 export async function fetchWorkspaceFromCloud(
   uid: string
 ): Promise<CloudWorkspaceFetchResult> {
   const empty: WorkspaceSnapshotData = { fromCache: false, hasPendingWrites: false };
-  if (!db) return { exists: false, data: empty };
+  const dbRef = db;
+  if (!dbRef) return { exists: false, data: empty };
 
-  const colRef = collection(db, 'users', uid, 'appData');
+  const colRef = collection(dbRef, 'users', uid, 'appData');
+  const profileRef = doc(dbRef, 'users', uid, 'profile', 'main');
 
-  const load = async (): Promise<QuerySnapshot | null> => {
-    try {
-      return await withTimeout(getDocsFromServer(colRef), 3400);
-    } catch {
-      // Server unreachable, offline, or timed out — fall back to local cache.
-      try {
-        return await withTimeout(getDocs(colRef), 500);
-      } catch {
-        return null;
-      }
+  const readWorkspace = async (fromServer: boolean): Promise<WorkspaceSnapshotData> => {
+    const [snapshot, profileSnap] = await Promise.all([
+      fromServer ? getDocsFromServer(colRef) : getDocs(colRef),
+      fromServer ? getDocFromServer(profileRef) : getDoc(profileRef),
+    ]);
+    const data = parseWorkspaceSnapshot(snapshot, false);
+    if (profileSnap.exists()) {
+      data.profile = parseProfileRecord(profileSnap.data());
     }
+    return data;
   };
 
   try {
-    // Strict overall 4-second cap: the UI can never hang on "Syncing".
-    const snapshot = await withTimeout(load(), CLOUD_FETCH_TIMEOUT_MS);
-    if (!snapshot) return { exists: false, data: empty };
-    const data = parseWorkspaceSnapshot(snapshot, false);
-    const exists = hasWorkspaceContent(data);
-    return { exists, data };
+    const data = await withTimeout(
+      readWorkspace(true),
+      CLOUD_FETCH_TIMEOUT_MS
+    );
+    return { exists: hasWorkspaceContent(data), data };
   } catch {
-    return { exists: false, data: empty };
+    // Server unreachable, offline, or timed out — use Firestore's offline cache.
+    try {
+      const data = await withTimeout(readWorkspace(false), 1500);
+      return { exists: hasWorkspaceContent(data), data };
+    } catch {
+      return { exists: false, data: empty };
+    }
   }
 }
 
@@ -352,29 +373,60 @@ export function subscribeWorkspaceCloud(
   onData: (data: WorkspaceSnapshotData, isEmpty: boolean) => void,
   onError: (err: Error) => void
 ): () => void {
-  if (!db) return () => undefined;
+  const dbRef = db;
+  if (!dbRef) return () => undefined;
 
-  const colRef = collection(db, 'users', uid, 'appData');
-  return onSnapshot(
+  const colRef = collection(dbRef, 'users', uid, 'appData');
+  const profileRef = doc(dbRef, 'users', uid, 'profile', 'main');
+
+  let appData: WorkspaceSnapshotData | null = null;
+  let profileData: UserProfile | undefined;
+
+  const emit = () => {
+    if (!appData) return;
+    const merged: WorkspaceSnapshotData = { ...appData };
+    if (profileData !== undefined) merged.profile = profileData;
+    onData(merged, !hasWorkspaceContent(merged));
+  };
+
+  const unsubscribeAppData = onSnapshot(
     colRef,
     { includeMetadataChanges: true },
     (snapshot) => {
       if (snapshot.empty) {
-        onData(
-          {
-            fromCache: snapshot.metadata.fromCache,
-            hasPendingWrites: snapshot.metadata.hasPendingWrites,
-          },
-          true
-        );
-        return;
+        appData = {
+          fromCache: snapshot.metadata.fromCache,
+          hasPendingWrites: snapshot.metadata.hasPendingWrites,
+        };
+      } else {
+        appData = parseWorkspaceSnapshot(snapshot, true);
       }
-
-      const result = parseWorkspaceSnapshot(snapshot, true);
-      onData(result, !hasWorkspaceContent(result));
+      emit();
     },
     (err) => {
       onError(err);
     }
   );
+
+  const unsubscribeProfile = onSnapshot(
+    profileRef,
+    { includeMetadataChanges: true },
+    (snapshot) => {
+      if (!snapshot.exists()) {
+        profileData = undefined;
+        emit();
+        return;
+      }
+      profileData = parseProfileRecord(snapshot.data());
+      emit();
+    },
+    (err) => {
+      onError(err);
+    }
+  );
+
+  return () => {
+    unsubscribeAppData();
+    unsubscribeProfile();
+  };
 }
