@@ -45,8 +45,7 @@ import {
 } from './types/finance';
 import { SEED_ACCOUNTS } from './data/seedAccounts';
 import { SEED_CATEGORIES } from './data/seedCategories';
-import { SEED_TRANSACTIONS } from './data/seedTransactions';
-import { DEFAULT_PAYMENT_DETAILS, SEED_SPLIT_BILLS } from './data/seedSplitBills';
+import { DEFAULT_PAYMENT_DETAILS } from './data/seedSplitBills';
 import { TRANSLATIONS } from './i18n/translations';
 import { convertCurrency } from './utils/currency';
 import { getAccountBalanceInCurrency, getAccountDisplayName } from './utils/accountHelpers';
@@ -114,191 +113,45 @@ type MainTab = 'accounts' | 'transactions' | 'calendar' | 'split';
 type ThemeMode = ThemeId;
 type FilterTab = 'all' | 'standard' | 'partner';
 
-const STORAGE_ACCOUNTS_KEY = 'suu-buu:accounts:v1';
-const STORAGE_TRANSACTIONS_KEY = 'suu-buu:transactions:v1';
-const STORAGE_CATEGORIES_KEY = 'suu-buu:categories:v1';
-const STORAGE_SPLIT_BILLS_KEY = 'suu-buu:split-bills:v1';
-const STORAGE_PAYMENT_DETAILS_KEY = 'suu-buu:payment-details:v1';
-const STORAGE_LANG_KEY = 'suu-buu:lang:v1';
-const STORAGE_CURRENCY_KEY = 'suu-buu:currency:v1';
-const STORAGE_SOUND_KEY = 'suu-buu:sound:v1';
-const STORAGE_HAPTIC_KEY = 'suu-buu:haptics:v1';
-const STORAGE_SEASONAL_KEY = 'suu-buu:seasonal-effects:v1';
-const STORAGE_THEME_KEY = 'suu-buu:theme:v1';
-const STORAGE_MODE_KEY = 'suu-buu:mode:v1';
-const STORAGE_PROFILE_KEY = 'suu-buu:profile:v1';
-const STORAGE_ONBOARDING_KEY = 'suu-buu:onboarding-seen:v1';
-const STORAGE_REMINDER_ENABLED_KEY = 'suu-buu:reminder-enabled:v1';
-const STORAGE_REMINDER_TIME_KEY = 'suu-buu:reminder-time:v1';
-const STORAGE_LAST_NOTIF_DATE_KEY = 'suu-buu:last-notif-date:v1';
-const STORAGE_PRIVACY_KEY = 'suu-buu:privacy:v1';
-const STORAGE_MONTHLY_BUDGET_KEY = 'suu-buu:monthly-budget:v1';
-const STORAGE_LAST_BACKUP_KEY = 'suu-buu:last-backup-date:v1';
-const STORAGE_GEMINI_KEY = 'suu-buu:gemini-api-key:v1';
-
-function loadInitialAccounts(): Account[] {
-  try {
-    const raw = localStorage.getItem(STORAGE_ACCOUNTS_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-    }
-  } catch {
-    // ignore
-  }
-  return SEED_ACCOUNTS;
-}
-
-function loadInitialTransactions(): Transaction[] {
-  try {
-    const raw = localStorage.getItem(STORAGE_TRANSACTIONS_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) return parsed;
-    }
-  } catch {
-    // ignore
-  }
-  return SEED_TRANSACTIONS;
-}
-
-function loadInitialCategories(): TransactionCategory[] {
-  try {
-    const raw = localStorage.getItem(STORAGE_CATEGORIES_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-    }
-  } catch {
-    // ignore
-  }
-  return SEED_CATEGORIES;
-}
-
-function loadInitialSplitBills(): SplitBill[] {
-  try {
-    const raw = localStorage.getItem(STORAGE_SPLIT_BILLS_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) return parsed;
-    }
-  } catch {
-    // ignore
-  }
-  return SEED_SPLIT_BILLS;
-}
-
-function loadInitialPaymentDetails(): PaymentTransferDetails {
-  try {
-    const raw = localStorage.getItem(STORAGE_PAYMENT_DETAILS_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (parsed && typeof parsed === 'object') {
-        return { ...DEFAULT_PAYMENT_DETAILS, ...parsed };
-      }
-    }
-  } catch {
-    // ignore
-  }
-  return DEFAULT_PAYMENT_DETAILS;
-}
-
-function loadInitialLang(): Language {
-  try {
-    const raw = localStorage.getItem(STORAGE_LANG_KEY);
-    if (raw === 'en' || raw === 'my') return raw;
-  } catch {
-    // ignore
-  }
-  return 'en';
-}
-
-function loadInitialCurrency(): CurrencyCode {
-  try {
-    const raw = localStorage.getItem(STORAGE_CURRENCY_KEY);
-    if (raw === 'IDR' || raw === 'MMK' || raw === 'USD' || raw === 'EUR' || raw === 'THB') {
-      return raw;
-    }
-  } catch {
-    // ignore
-  }
-  return 'IDR';
-}
-
-function loadInitialTheme(): ThemeMode {
-  try {
-    const raw = localStorage.getItem(STORAGE_THEME_KEY);
-    const normalized = normalizeThemeId(raw);
-    if (normalized) return normalized;
-  } catch {
-    // ignore
-  }
-  return 'alabaster';
-}
-
-function loadInitialColorMode(): ColorMode {
-  try {
-    const rawMode = localStorage.getItem(STORAGE_MODE_KEY);
-    const normalized = normalizeColorMode(rawMode);
-    if (normalized) return normalized;
-    const rawTheme = localStorage.getItem(STORAGE_THEME_KEY);
-    if (rawTheme === 'obsidian' || rawTheme === 'dark') return 'dark';
-  } catch {
-    // ignore
-  }
-  return 'light';
-}
-
-const EMPTY_PROFILE: UserProfile = { username: '', phone: '', email: '' };
-
-function loadInitialProfile(): UserProfile {
-  try {
-    const raw = localStorage.getItem(STORAGE_PROFILE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (parsed && typeof parsed === 'object') {
-        return {
-          username: typeof parsed.username === 'string' ? parsed.username : '',
-          phone: typeof parsed.phone === 'string' ? parsed.phone : '',
-          email: typeof parsed.email === 'string' ? parsed.email : '',
-        };
-      }
-    }
-  } catch {
-    // ignore
-  }
-  return EMPTY_PROFILE;
-}
-
-function loadInitialMonthlyBudget(): MonthlyBudgetSetting | null {
-  try {
-    const raw = localStorage.getItem(STORAGE_MONTHLY_BUDGET_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    if (
-      parsed &&
-      typeof parsed === 'object' &&
-      typeof parsed.amount === 'number' &&
-      Number.isFinite(parsed.amount) &&
-      parsed.amount > 0 &&
-      typeof parsed.currency === 'string' &&
-      ['IDR', 'MMK', 'USD', 'EUR', 'THB'].includes(parsed.currency)
-    ) {
-      return { amount: parsed.amount, currency: parsed.currency as CurrencyCode };
-    }
-  } catch {
-    // ignore
-  }
-  return null;
-}
-
-function loadInitialLastBackupDate(): string | null {
-  try {
-    return localStorage.getItem(STORAGE_LAST_BACKUP_KEY);
-  } catch {
-    return null;
-  }
-}
+import {
+  EMPTY_PROFILE,
+  STORAGE_GEMINI_KEY,
+  STORAGE_HAPTIC_KEY,
+  STORAGE_LAST_BACKUP_KEY,
+  STORAGE_LAST_NOTIF_DATE_KEY,
+  STORAGE_ONBOARDING_KEY,
+  STORAGE_PRIVACY_KEY,
+  STORAGE_REMINDER_ENABLED_KEY,
+  STORAGE_REMINDER_TIME_KEY,
+  STORAGE_SEASONAL_KEY,
+  STORAGE_SOUND_KEY,
+  clearLocalWorkspaceStorage,
+  loadInitialAccounts,
+  loadInitialCategories,
+  loadInitialColorMode,
+  loadInitialCurrency,
+  loadInitialLang,
+  loadInitialLastBackupDate,
+  loadInitialMonthlyBudget,
+  loadInitialPaymentDetails,
+  loadInitialProfile,
+  loadInitialSplitBills,
+  loadInitialTheme,
+  loadInitialTransactions,
+  persistAccounts,
+  persistCategories,
+  persistColorMode,
+  persistCurrency,
+  persistLang,
+  persistMonthlyBudget,
+  persistPaymentDetails,
+  persistProfile,
+  persistSplitBills,
+  persistTheme,
+  persistTransactions,
+  persistWorkspaceToLocalStorage,
+  type LocalWorkspaceState,
+} from './services/localStorage';
 
 const THEME_META_COLORS: Record<ThemeMode, Record<ColorMode, string>> = {
   alabaster: { light: '#eef2f4', dark: '#141b1a' },
@@ -306,23 +159,6 @@ const THEME_META_COLORS: Record<ThemeMode, Record<ColorMode, string>> = {
   gold: { light: '#faf6ee', dark: '#1c1710' },
   mint: { light: '#eef7f4', dark: '#0f1d1b' },
 };
-
-interface LocalWorkspaceState {
-  accounts: Account[];
-  transactions: Transaction[];
-  categories: TransactionCategory[];
-  splitBills: SplitBill[];
-  lang: Language;
-  currency: CurrencyCode;
-  soundEnabled: boolean;
-  hapticEnabled: boolean;
-  dailyReminderEnabled: boolean;
-  dailyReminderTime: string;
-  paymentDetails: PaymentTransferDetails;
-  theme: ThemeMode;
-  mode: ColorMode;
-  monthlyBudget: MonthlyBudgetSetting | null;
-}
 
 function workspaceFingerprints(state: LocalWorkspaceState) {
   return {
@@ -343,60 +179,6 @@ function workspaceFingerprints(state: LocalWorkspaceState) {
       monthlyBudget: state.monthlyBudget,
     }),
   };
-}
-
-function clearLocalWorkspaceStorage() {
-  try {
-    const keys: string[] = [];
-    for (let i = 0; i < localStorage.length; i += 1) {
-      const key = localStorage.key(i);
-      if (key && key.startsWith('suu-buu:')) keys.push(key);
-    }
-    keys.forEach((key) => localStorage.removeItem(key));
-  } catch {
-    // ignore
-  }
-}
-
-function persistWorkspaceToLocalStorage(
-  state: LocalWorkspaceState,
-  profile: UserProfile
-) {
-  try {
-    localStorage.setItem(STORAGE_ACCOUNTS_KEY, JSON.stringify(state.accounts));
-    localStorage.setItem(
-      STORAGE_TRANSACTIONS_KEY,
-      JSON.stringify(state.transactions)
-    );
-    localStorage.setItem(STORAGE_CATEGORIES_KEY, JSON.stringify(state.categories));
-    localStorage.setItem(STORAGE_SPLIT_BILLS_KEY, JSON.stringify(state.splitBills));
-    localStorage.setItem(
-      STORAGE_PAYMENT_DETAILS_KEY,
-      JSON.stringify(state.paymentDetails)
-    );
-    localStorage.setItem(STORAGE_LANG_KEY, state.lang);
-    localStorage.setItem(STORAGE_CURRENCY_KEY, state.currency);
-    localStorage.setItem(STORAGE_SOUND_KEY, String(state.soundEnabled));
-    localStorage.setItem(STORAGE_HAPTIC_KEY, String(state.hapticEnabled));
-    localStorage.setItem(STORAGE_THEME_KEY, state.theme);
-    localStorage.setItem(STORAGE_MODE_KEY, state.mode);
-    localStorage.setItem(
-      STORAGE_REMINDER_ENABLED_KEY,
-      String(state.dailyReminderEnabled)
-    );
-    localStorage.setItem(STORAGE_REMINDER_TIME_KEY, state.dailyReminderTime);
-    if (state.monthlyBudget) {
-      localStorage.setItem(
-        STORAGE_MONTHLY_BUDGET_KEY,
-        JSON.stringify(state.monthlyBudget)
-      );
-    } else {
-      localStorage.removeItem(STORAGE_MONTHLY_BUDGET_KEY);
-    }
-    localStorage.setItem(STORAGE_PROFILE_KEY, JSON.stringify(profile));
-  } catch {
-    // ignore
-  }
 }
 
 function shiftMonthKey(monthKey: string, delta: number): string {
@@ -659,19 +441,11 @@ export function App() {
 
   useEffect(() => {
     document.documentElement.lang = lang;
-    try {
-      localStorage.setItem(STORAGE_LANG_KEY, lang);
-    } catch {
-      // ignore
-    }
+    persistLang(lang);
   }, [lang]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_CURRENCY_KEY, currency);
-    } catch {
-      // ignore
-    }
+    persistCurrency(currency);
   }, [currency]);
 
   useEffect(() => {
@@ -681,12 +455,8 @@ export function App() {
     root.dataset.mode = colorMode;
     root.classList.toggle('dark', isDark);
     root.style.colorScheme = colorMode;
-    try {
-      localStorage.setItem(STORAGE_THEME_KEY, theme);
-      localStorage.setItem(STORAGE_MODE_KEY, colorMode);
-    } catch {
-      // ignore
-    }
+    persistTheme(theme);
+    persistColorMode(colorMode);
     const themeMeta = document.querySelector('meta[name="theme-color"]');
     if (themeMeta) {
       themeMeta.setAttribute(
@@ -714,11 +484,7 @@ export function App() {
   }, [seasonalEffectsEnabled]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_PROFILE_KEY, JSON.stringify(profile));
-    } catch {
-      // ignore
-    }
+    persistProfile(profile);
   }, [profile]);
 
   // Subtle haptic / micro-bounce feedback on every button/switch tap.
@@ -734,35 +500,19 @@ export function App() {
   }, [hapticEnabled]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_ACCOUNTS_KEY, JSON.stringify(accounts));
-    } catch {
-      // ignore
-    }
+    persistAccounts(accounts);
   }, [accounts]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_TRANSACTIONS_KEY, JSON.stringify(transactions));
-    } catch {
-      // ignore
-    }
+    persistTransactions(transactions);
   }, [transactions]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_CATEGORIES_KEY, JSON.stringify(categories));
-    } catch {
-      // ignore
-    }
+    persistCategories(categories);
   }, [categories]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_SPLIT_BILLS_KEY, JSON.stringify(splitBills));
-    } catch {
-      // ignore
-    }
+    persistSplitBills(splitBills);
   }, [splitBills]);
 
   useEffect(() => {
@@ -872,11 +622,7 @@ export function App() {
   };
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_PAYMENT_DETAILS_KEY, JSON.stringify(paymentDetails));
-    } catch {
-      // ignore
-    }
+    persistPaymentDetails(paymentDetails);
   }, [paymentDetails]);
 
   useEffect(() => {
@@ -1377,11 +1123,7 @@ export function App() {
 
   const handleSaveProfile = (nextProfile: UserProfile) => {
     setProfile(nextProfile);
-    try {
-      localStorage.setItem(STORAGE_PROFILE_KEY, JSON.stringify(nextProfile));
-    } catch {
-      // ignore
-    }
+    persistProfile(nextProfile);
     if (user && cloudReadyRef.current) {
       void pushUserProfileToCloud(user.uid, nextProfile);
     }
@@ -2335,21 +2077,13 @@ export function App() {
   const handleSaveMonthlyBudget = (amount: number | null) => {
     if (amount === null || !Number.isFinite(amount) || amount <= 0) {
       setMonthlyBudget(null);
-      try {
-        localStorage.removeItem(STORAGE_MONTHLY_BUDGET_KEY);
-      } catch {
-        // ignore
-      }
+      persistMonthlyBudget(null);
       triggerHaptic(hapticEnabled);
       return;
     }
     const next: MonthlyBudgetSetting = { amount, currency };
     setMonthlyBudget(next);
-    try {
-      localStorage.setItem(STORAGE_MONTHLY_BUDGET_KEY, JSON.stringify(next));
-    } catch {
-      // ignore
-    }
+    persistMonthlyBudget(next);
     playSaveChime();
     triggerHaptic(hapticEnabled);
   };

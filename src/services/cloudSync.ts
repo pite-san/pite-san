@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import {
   collection,
   deleteDoc,
@@ -23,7 +24,17 @@ import {
   TransactionCategory,
   UserProfile,
 } from '../types/finance';
+import {
+  accountSchema,
+  categorySchema,
+  cloudPreferencesSchema,
+  profileInputSchema,
+  splitBillSchema,
+  transactionSchema,
+} from '../schemas/finance';
 import { db } from './firebase';
+
+export { VALID_THEMES, normalizeColorMode, normalizeThemeId } from '../utils/preferences';
 
 export const SESSION_CLIENT_ID = `cli-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
@@ -43,28 +54,18 @@ export interface CloudPreferences {
   monthlyBudget?: MonthlyBudgetSetting | null;
 }
 
-function normalizeMonthlyBudget(value: unknown): MonthlyBudgetSetting | null | undefined {
-  if (value === null) return null;
-  if (!value || typeof value !== 'object') return undefined;
-  const raw = value as { amount?: unknown; currency?: unknown };
-  if (
-    typeof raw.amount !== 'number' ||
-    !Number.isFinite(raw.amount) ||
-    raw.amount <= 0 ||
-    typeof raw.currency !== 'string' ||
-    !['IDR', 'MMK', 'USD', 'EUR', 'THB'].includes(raw.currency)
-  ) {
-    return undefined;
-  }
-  return { amount: raw.amount, currency: raw.currency as CurrencyCode };
-}
+/**
+ * Cloud documents can originate from older builds or another device, so every
+ * field is validated before it is allowed to hydrate local app state.
+ */
+export type CloudPreferencesSnapshot = Partial<CloudPreferences>;
 
 export interface WorkspaceSnapshotData {
   accounts?: Account[];
   transactions?: Transaction[];
   categories?: TransactionCategory[];
   splitBills?: SplitBill[];
-  preferences?: CloudPreferences;
+  preferences?: CloudPreferencesSnapshot;
   profile?: UserProfile;
   fromCache: boolean;
   hasPendingWrites: boolean;
@@ -81,26 +82,6 @@ export type WorkspacePayload = Partial<{
 export interface CloudWorkspaceFetchResult {
   exists: boolean;
   data: WorkspaceSnapshotData;
-}
-
-export const VALID_THEMES: ThemeId[] = [
-  'alabaster',
-  'obsidian',
-  'gold',
-  'mint',
-];
-
-export function normalizeThemeId(value: unknown): ThemeId | undefined {
-  if (value === 'obsidian' || value === 'dark') return 'obsidian';
-  if (value === 'alabaster' || value === 'light') return 'alabaster';
-  if (value === 'gold' || value === 'kyat-gold') return 'gold';
-  if (value === 'mint' || value === 'mint-frost') return 'mint';
-  return undefined;
-}
-
-export function normalizeColorMode(value: unknown): ColorMode | undefined {
-  if (value === 'light' || value === 'dark') return value;
-  return undefined;
 }
 
 function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
@@ -151,10 +132,7 @@ function stripUndefined<T>(value: T): T {
  * allowing the UI to switch to "Synced" immediately without waiting on
  * onSnapshot listener round-trips.
  */
-export async function pushWorkspaceToCloud(
-  uid: string,
-  payload: WorkspacePayload
-): Promise<void> {
+export async function pushWorkspaceToCloud(uid: string, payload: WorkspacePayload): Promise<void> {
   if (!db) return;
 
   const now = new Date().toISOString();
@@ -226,10 +204,7 @@ export async function pushWorkspaceToCloud(
   await Promise.all(writes);
 }
 
-export async function pushUserProfileToCloud(
-  uid: string,
-  profile: UserProfile
-): Promise<void> {
+export async function pushUserProfileToCloud(uid: string, profile: UserProfile): Promise<void> {
   if (!db) return;
   try {
     await withTimeout(
@@ -248,9 +223,7 @@ export async function pushUserProfileToCloud(
   }
 }
 
-export async function fetchUserProfileFromCloud(
-  uid: string
-): Promise<UserProfile | null> {
+export async function fetchUserProfileFromCloud(uid: string): Promise<UserProfile | null> {
   if (!db) return null;
   try {
     const snap = await withTimeout(
@@ -289,14 +262,54 @@ export async function deleteUserCloudData(uid: string): Promise<void> {
 }
 
 function parseProfileRecord(data: Record<string, unknown>): UserProfile {
+  const parsed = profileInputSchema.safeParse(data);
+  const value = parsed.success ? parsed.data : {};
   return {
-    username: typeof data.username === 'string' ? data.username : '',
-    phone: typeof data.phone === 'string' ? data.phone : '',
-    email: typeof data.email === 'string' ? data.email : '',
+    username: value.username ?? '',
+    phone: value.phone ?? '',
+    email: value.email ?? '',
   };
 }
 
-function parseWorkspaceSnapshot(
+function parseCloudItems<T>(schema: z.ZodType<T>, items: unknown): T[] | undefined {
+  if (!Array.isArray(items)) return undefined;
+  const valid: T[] = [];
+  for (const item of items) {
+    const parsed = schema.safeParse(item);
+    if (parsed.success) valid.push(parsed.data);
+  }
+  return valid;
+}
+
+function parseCloudPreferences(data: Record<string, unknown>): CloudPreferencesSnapshot {
+  const parsed = cloudPreferencesSchema.safeParse(data);
+  if (!parsed.success) return {};
+  const value = parsed.data;
+  const normalizedTheme = value.theme;
+  const normalizedMode = value.mode ?? (normalizedTheme === 'obsidian' ? 'dark' : 'light');
+  const preferences: CloudPreferencesSnapshot = {};
+  if (value.lang !== undefined) preferences.lang = value.lang;
+  if (value.currency !== undefined) preferences.currency = value.currency;
+  if (value.soundEnabled !== undefined) preferences.soundEnabled = value.soundEnabled;
+  if (value.hapticEnabled !== undefined) preferences.hapticEnabled = value.hapticEnabled;
+  if (value.dailyReminderEnabled !== undefined) {
+    preferences.dailyReminderEnabled = value.dailyReminderEnabled;
+  }
+  if (value.dailyReminderTime !== undefined) {
+    preferences.dailyReminderTime = value.dailyReminderTime;
+  }
+  if (value.paymentDetails !== undefined) {
+    preferences.paymentDetails = value.paymentDetails;
+  }
+  if (normalizedTheme !== undefined) preferences.theme = normalizedTheme;
+  preferences.mode = normalizedMode;
+  if (value.monthlyBudget !== undefined) {
+    preferences.monthlyBudget = value.monthlyBudget;
+  }
+  return preferences;
+}
+
+export function parseWorkspaceSnapshot(
   snapshot: QuerySnapshot,
   skipOwnEcho: boolean
 ): WorkspaceSnapshotData {
@@ -310,34 +323,20 @@ function parseWorkspaceSnapshot(
     if (!data) return;
     if (skipOwnEcho && data.clientId === SESSION_CLIENT_ID) return;
 
-    if (docSnap.id === 'accounts' && Array.isArray(data.items)) {
-      result.accounts = data.items as Account[];
-    } else if (docSnap.id === 'transactions' && Array.isArray(data.items)) {
-      result.transactions = data.items as Transaction[];
-    } else if (docSnap.id === 'categories' && Array.isArray(data.items)) {
-      result.categories = data.items as TransactionCategory[];
-    } else if (docSnap.id === 'splitBills' && Array.isArray(data.items)) {
-      result.splitBills = data.items as SplitBill[];
+    if (docSnap.id === 'accounts') {
+      const accounts = parseCloudItems(accountSchema, data.items);
+      if (accounts !== undefined) result.accounts = accounts;
+    } else if (docSnap.id === 'transactions') {
+      const transactions = parseCloudItems(transactionSchema, data.items);
+      if (transactions !== undefined) result.transactions = transactions;
+    } else if (docSnap.id === 'categories') {
+      const categories = parseCloudItems(categorySchema, data.items);
+      if (categories !== undefined) result.categories = categories;
+    } else if (docSnap.id === 'splitBills') {
+      const splitBills = parseCloudItems(splitBillSchema, data.items);
+      if (splitBills !== undefined) result.splitBills = splitBills;
     } else if (docSnap.id === 'preferences') {
-      const normalizedTheme = normalizeThemeId(data.theme);
-      const legacyDark = data.theme === 'obsidian' || data.theme === 'dark';
-      const normalizedMode =
-        normalizeColorMode(data.mode) ?? (legacyDark ? 'dark' : 'light');
-      const normalizedBudget = normalizeMonthlyBudget(data.monthlyBudget);
-      result.preferences = {
-        lang: data.lang,
-        currency: data.currency,
-        soundEnabled: data.soundEnabled,
-        ...(typeof data.hapticEnabled === 'boolean'
-          ? { hapticEnabled: data.hapticEnabled }
-          : {}),
-        dailyReminderEnabled: data.dailyReminderEnabled,
-        dailyReminderTime: data.dailyReminderTime,
-        paymentDetails: data.paymentDetails,
-        ...(normalizedTheme ? { theme: normalizedTheme } : {}),
-        mode: normalizedMode,
-        ...(normalizedBudget !== undefined ? { monthlyBudget: normalizedBudget } : {}),
-      };
+      result.preferences = parseCloudPreferences(data);
     }
   });
 
@@ -361,9 +360,7 @@ function hasWorkspaceContent(data: WorkspaceSnapshotData): boolean {
  * Only when the server cannot be reached (offline) do we fall back to the
  * Firestore offline persistence cache so queued offline work can continue.
  */
-export async function fetchWorkspaceFromCloud(
-  uid: string
-): Promise<CloudWorkspaceFetchResult> {
+export async function fetchWorkspaceFromCloud(uid: string): Promise<CloudWorkspaceFetchResult> {
   const empty: WorkspaceSnapshotData = { fromCache: false, hasPendingWrites: false };
   const dbRef = db;
   if (!dbRef) return { exists: false, data: empty };
@@ -384,10 +381,7 @@ export async function fetchWorkspaceFromCloud(
   };
 
   try {
-    const data = await withTimeout(
-      readWorkspace(true),
-      CLOUD_FETCH_TIMEOUT_MS
-    );
+    const data = await withTimeout(readWorkspace(true), CLOUD_FETCH_TIMEOUT_MS);
     return { exists: hasWorkspaceContent(data), data };
   } catch {
     // Server unreachable, offline, or timed out — use Firestore's offline cache.
