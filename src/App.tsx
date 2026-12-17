@@ -141,25 +141,14 @@ import {
   loadInitialTransactions,
   persistAccounts,
   persistCategories,
-  persistColorMode,
-  persistCurrency,
-  persistLang,
   persistMonthlyBudget,
-  persistPaymentDetails,
   persistProfile,
   persistSplitBills,
-  persistTheme,
   persistTransactions,
   persistWorkspaceToLocalStorage,
   type LocalWorkspaceState,
 } from './services/localStorage';
-
-const THEME_META_COLORS: Record<ThemeMode, Record<ColorMode, string>> = {
-  alabaster: { light: '#eef2f4', dark: '#141b1a' },
-  obsidian: { light: '#eef1f6', dark: '#141821' },
-  gold: { light: '#faf6ee', dark: '#1c1710' },
-  mint: { light: '#eef7f4', dark: '#0f1d1b' },
-};
+import { useSettingsPersistence } from './hooks/useSettingsPersistence';
 
 function workspaceFingerprints(state: LocalWorkspaceState) {
   return {
@@ -440,53 +429,21 @@ export function App() {
 
   const t = TRANSLATIONS[lang];
 
-  useEffect(() => {
-    document.documentElement.lang = lang;
-    persistLang(lang);
-  }, [lang]);
-
-  useEffect(() => {
-    persistCurrency(currency);
-  }, [currency]);
-
-  useEffect(() => {
-    const root = document.documentElement;
-    const isDark = colorMode === 'dark';
-    root.dataset.theme = theme;
-    root.dataset.mode = colorMode;
-    root.classList.toggle('dark', isDark);
-    root.style.colorScheme = colorMode;
-    persistTheme(theme);
-    persistColorMode(colorMode);
-    const themeMeta = document.querySelector('meta[name="theme-color"]');
-    if (themeMeta) {
-      themeMeta.setAttribute(
-        'content',
-        THEME_META_COLORS[theme]?.[colorMode] ?? '#e9eff6'
-      );
-    }
-  }, [theme, colorMode]);
-
-  useEffect(() => {
-    setHapticsEnabled(hapticEnabled);
-    try {
-      localStorage.setItem(STORAGE_HAPTIC_KEY, String(hapticEnabled));
-    } catch {
-      // ignore
-    }
-  }, [hapticEnabled]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_SEASONAL_KEY, String(seasonalEffectsEnabled));
-    } catch {
-      // ignore
-    }
-  }, [seasonalEffectsEnabled]);
-
-  useEffect(() => {
-    persistProfile(profile);
-  }, [profile]);
+  useSettingsPersistence({
+    lang,
+    currency,
+    theme,
+    colorMode,
+    soundEnabled,
+    hapticEnabled,
+    seasonalEffectsEnabled,
+    dailyReminderEnabled,
+    dailyReminderTime,
+    paymentDetails,
+    profile,
+    privacyMode,
+    geminiApiKey,
+  });
 
   // Subtle haptic / micro-bounce feedback on every button/switch tap.
   useEffect(() => {
@@ -515,38 +472,6 @@ export function App() {
   useEffect(() => {
     persistSplitBills(splitBills);
   }, [splitBills]);
-
-  useEffect(() => {
-    setAudioEngineEnabled(soundEnabled);
-    try {
-      localStorage.setItem(STORAGE_SOUND_KEY, String(soundEnabled));
-    } catch {
-      // ignore
-    }
-  }, [soundEnabled]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_REMINDER_ENABLED_KEY, String(dailyReminderEnabled));
-      localStorage.setItem(STORAGE_REMINDER_TIME_KEY, dailyReminderTime);
-    } catch {
-      // ignore
-    }
-  }, [dailyReminderEnabled, dailyReminderTime]);
-
-  // Gemini API key stays device-local only — never part of workspace/cloud sync
-  useEffect(() => {
-    try {
-      const trimmed = geminiApiKey.trim();
-      if (trimmed) {
-        localStorage.setItem(STORAGE_GEMINI_KEY, trimmed);
-      } else {
-        localStorage.removeItem(STORAGE_GEMINI_KEY);
-      }
-    } catch {
-      // ignore
-    }
-  }, [geminiApiKey]);
 
   // PWA service worker registration + update-ready detection
   useEffect(() => {
@@ -621,18 +546,6 @@ export function App() {
       }
     }, 1500);
   };
-
-  useEffect(() => {
-    persistPaymentDetails(paymentDetails);
-  }, [paymentDetails]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_PRIVACY_KEY, String(privacyMode));
-    } catch {
-      // ignore
-    }
-  }, [privacyMode]);
 
   // Firebase Auth listener
   useEffect(() => {
