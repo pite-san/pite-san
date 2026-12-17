@@ -12,7 +12,8 @@
     "test:coverage": "vitest run --coverage",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "check:assetlinks": "node scripts/check-assetlinks.mjs"
   },
   "dependencies": {
     "firebase": "^13.5.1",

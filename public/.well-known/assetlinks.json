@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.pitesan.app",
+      "sha256_cert_fingerprints": [
+        "25:E3:DE:28:EB:55:A5:D6:7E:D2:46:80:6E:96:42:66:9A:BD:FA:47:E1:95:90:5A:87:11:E2:5D:20:C2:AA:65"
+      ]
+    }
+  }
+]
