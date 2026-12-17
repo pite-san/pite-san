@@ -1,0 +1,11 @@
+node_modules
+dist
+coverage
+package-lock.json
+tsconfig.tsbuildinfo
+android-signing
+*.apk
+public/fonts
+public/*.png
+.env
+.env.*

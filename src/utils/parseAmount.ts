@@ -7,14 +7,11 @@ export function parseAmountInput(raw: string): number {
   const trimmed = raw.trim().replace(/\s+/g, '');
   if (!trimmed) return NaN;
 
-  let normalized = trimmed;
-  if (/^\d+,\d+$/.test(trimmed)) {
-    // Treat a single comma as a decimal separator (e.g. "12,50")
-    normalized = trimmed.replace(',', '.');
-  } else {
-    // Treat commas as thousands separators (e.g. "50,000")
-    normalized = trimmed.replace(/,/g, '');
-  }
+  // Treat a single comma as a decimal separator (e.g. "12,50"), otherwise
+  // treat commas as thousands separators (e.g. "50,000").
+  const normalized = /^\d+,\d+$/.test(trimmed)
+    ? trimmed.replace(',', '.')
+    : trimmed.replace(/,/g, '');
 
   const value = Number(normalized);
   return Number.isFinite(value) ? value : NaN;

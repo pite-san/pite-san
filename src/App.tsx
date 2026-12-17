@@ -2330,7 +2330,6 @@ export function App() {
       // ignore URL parsing issues
     }
     // Intentionally run once on mount for manifest shortcut launches.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleSaveMonthlyBudget = (amount: number | null) => {

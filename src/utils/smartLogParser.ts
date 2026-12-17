@@ -1070,8 +1070,8 @@ function resolveAccounts(
   const destination = withPrep.find((mention) => mention.prep === 'to');
   const source = withPrep.find((mention) => mention.prep === 'from');
 
-  let accountId: string | null = null;
-  let toAccountId: string | null = null;
+  let accountId: string | null;
+  let toAccountId: string | null;
 
   if (source && destination) {
     accountId = source.accountId;

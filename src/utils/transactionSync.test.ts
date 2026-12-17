@@ -1,10 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Account, Transaction } from '../types/finance';
 import { getAccountBalanceInCurrency } from './accountHelpers';
-import {
-  applyTransactionEditToAccounts,
-  syncAccountsForTransaction,
-} from './transactionSync';
+import { applyTransactionEditToAccounts, syncAccountsForTransaction } from './transactionSync';
 
 const makeAccounts = (): Account[] => [
   {
