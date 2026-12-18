@@ -237,7 +237,7 @@ const FAMILY_NAME_HINTS: Record<DefaultCategoryKey, string[]> = {
   rent: ['rent', 'utilit', 'bill', 'home'],
   salary: ['salary', 'income', 'teach', 'wage'],
   shopping: ['shopping', 'shop', 'clothes'],
-  gifts: ['gift', 'present', 'partner'],
+  gifts: ['gift', 'present', 'partner', 'contact'],
   coffee: ['coffee', 'cafe', 'treat'],
   freelance: ['freelance', 'bonus', 'project', 'side'],
 };
@@ -707,7 +707,12 @@ function resolveGiftCategory(categories: TransactionCategory[]): TransactionCate
   );
   return (
     pool.find((category) => category.defaultKey === 'gifts') ??
-    pool.find((category) => /gift|present|လက်ဆောင်/i.test(category.name)) ??
+    pool.find(
+      (category) =>
+        /gift|present|လက်ဆောင်/i.test(category.name) ||
+        /gift|present|လက်ဆောင်/i.test(category.labelEn ?? '') ||
+        /gift|present|လက်ဆောင်/i.test(category.labelMy ?? '')
+    ) ??
     null
   );
 }
@@ -1125,11 +1130,14 @@ function detectCategory(
   let directCategory: TransactionCategory | null = null;
   let directScore = 0;
   for (const category of pool) {
-    const name = category.name.trim();
-    if (!name) continue;
-    if (containsKeyword(text, name) && name.length + 5 > directScore) {
-      directCategory = category;
-      directScore = name.length + 5;
+    const names = [category.name, category.labelEn, category.labelMy]
+      .map((value) => value?.trim() ?? '')
+      .filter(Boolean);
+    for (const name of names) {
+      if (containsKeyword(text, name) && name.length + 5 > directScore) {
+        directCategory = category;
+        directScore = name.length + 5;
+      }
     }
   }
   if (directCategory) {
@@ -1158,7 +1166,9 @@ function detectCategory(
 
   const hints = FAMILY_NAME_HINTS[matchedFamily];
   const byName = pool.find((category) =>
-    hints.some((hint) => category.name.toLowerCase().includes(hint))
+    [category.name, category.labelEn, category.labelMy].some(
+      (label) => label && hints.some((hint) => label.toLowerCase().includes(hint))
+    )
   );
   if (byName) return { categoryId: byName.id, matched: true };
 

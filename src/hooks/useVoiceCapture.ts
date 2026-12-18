@@ -46,6 +46,7 @@ export function useVoiceCapture({
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const transcriptRef = useRef('');
   const finalizedRef = useRef(true);
+  const hadErrorRef = useRef(false);
   const fallbackTimerRef = useRef<number | null>(null);
   const onFinalRef = useRef(onFinal);
   const onErrorRef = useRef(onError);
@@ -103,6 +104,7 @@ export function useVoiceCapture({
 
     clearFallbackTimer();
     finalizedRef.current = false;
+    hadErrorRef.current = false;
     transcriptRef.current = '';
     setInterimText('');
     setError('');
@@ -139,10 +141,19 @@ export function useVoiceCapture({
         return;
       }
       if (event.error === 'no-speech') {
-        finalize();
+        if (transcriptRef.current.trim()) {
+          finalize();
+          return;
+        }
+        finalizedRef.current = true;
+        hadErrorRef.current = true;
+        const code = lang === 'my' ? 'no-result' : 'no-speech';
+        setError(code);
+        onErrorRef.current?.(code);
         return;
       }
       finalizedRef.current = true;
+      hadErrorRef.current = true;
       setError(event.error);
       onErrorRef.current?.(event.error);
     };
@@ -151,6 +162,16 @@ export function useVoiceCapture({
       setIsListening(false);
       recognitionRef.current = null;
       clearFallbackTimer();
+      const hadText = transcriptRef.current.trim().length > 0;
+      // Browsers sometimes resolve my-MM with an empty transcript instead of an
+      // explicit error; surface the same friendly fallback in that case.
+      if (!hadText && lang === 'my' && !hadErrorRef.current) {
+        finalizedRef.current = true;
+        hadErrorRef.current = true;
+        setError('no-result');
+        onErrorRef.current?.('no-result');
+        return;
+      }
       finalize();
     };
 

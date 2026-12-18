@@ -14,6 +14,7 @@ import {
   getAccountDisplayName,
 } from '../utils/accountHelpers';
 import { ACCENT_STYLES, AccountIcon } from './ui/AccountIcon';
+import { ContactAvatar } from './ui/ContactAvatar';
 import { AnimatedNumber } from './ui/AnimatedNumber';
 
 interface AccountCardProps {
@@ -71,11 +72,15 @@ export function AccountCard({
       {/* Top Row: Icon + Name + Category + Edit Button */}
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-3.5 min-w-0">
-          <div
-            className={`neu-icon-well w-12 h-12 rounded-2xl bg-gradient-to-br ${accent.iconBg} ${accent.iconText} flex items-center justify-center shrink-0`}
-          >
-            <AccountIcon name={account.icon} className="w-5 h-5" />
-          </div>
+          {isPartner ? (
+            <ContactAvatar name={displayName} avatar={account.avatar} size="lg" />
+          ) : (
+            <div
+              className={`neu-icon-well w-12 h-12 rounded-2xl bg-gradient-to-br ${accent.iconBg} ${accent.iconText} flex items-center justify-center shrink-0`}
+            >
+              <AccountIcon name={account.icon} className="w-5 h-5" />
+            </div>
+          )}
 
           <div className="min-w-0">
             <div className="flex items-center gap-2">

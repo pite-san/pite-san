@@ -14,6 +14,7 @@ interface VoiceCaptureSheetProps {
   t: Translations;
   onTranscript: (text: string) => void;
   onManual: () => void;
+  onError?: (errorCode: string) => void;
 }
 
 export function VoiceCaptureSheet({
@@ -24,6 +25,7 @@ export function VoiceCaptureSheet({
   t,
   onTranscript,
   onManual,
+  onError,
 }: VoiceCaptureSheetProps) {
   const autoStartedRef = useRef(false);
   const voice = useVoiceCapture({
@@ -31,6 +33,7 @@ export function VoiceCaptureSheet({
     onFinal: (text) => {
       onTranscript(text);
     },
+    onError,
   });
   const { start, stop, cancel, isListening, interimText, error, supported } = voice;
 

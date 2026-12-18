@@ -138,6 +138,8 @@ export interface Translations {
   addCategoryTitle: string;
   editCategoryTitle: string;
   categoryNamePlaceholder: string;
+  categoryLabelEn: string;
+  categoryLabelMy: string;
   categoryKindLabel: string;
   categoryKinds: Record<CategoryKind, string>;
   transferLabel: string;
@@ -347,6 +349,35 @@ export interface Translations {
   reopenTutorialBtn: string;
   reopenTutorialDesc: string;
   developerFooter: string;
+  developerNote: string;
+  avatarLabel: string;
+  avatarHint: string;
+  avatarInitials: string;
+  categoryBudgetsTitle: string;
+  categoryBudgetsSubtitle: string;
+  categoryBudgetLabel: string;
+  setCategoryBudget: string;
+  noCategoryBudgets: string;
+  clearCategoryBudget: string;
+  budgetTemplatesTitle: string;
+  budgetTemplatesSubtitle: string;
+  budgetTemplateBalanced: string;
+  budgetTemplateBalancedDesc: string;
+  budgetTemplateStudent: string;
+  budgetTemplateStudentDesc: string;
+  budgetTemplateSaver: string;
+  budgetTemplateSaverDesc: string;
+  applyBudgetTemplate: string;
+  templateAppliedToast: string;
+  templateIncomeHint: string;
+  voiceMyanmarUnsupportedTitle: string;
+  voiceMyanmarUnsupportedDesc: string;
+  voiceSwitchToEnglish: string;
+  voiceUseKeyboard: string;
+  voiceNoSpeechError: string;
+  voiceNetworkError: string;
+  voicePermissionError: string;
+  voiceKeyboardHint: string;
   versionLabel: string;
   tutorialSkip: string;
   tutorialNext: string;
@@ -453,7 +484,7 @@ export interface Translations {
 export const TRANSLATIONS: Record<Language, Translations> = {
   en: {
     appName: 'Pite San (ပိုက်ဆံ)',
-    appSubtitle: 'Minimalist Wealth & Partner Ledger',
+    appSubtitle: 'Minimalist Wealth & Contact Ledger',
     installApp: 'Install App',
     switchToDark: 'Switch to Dark Mode',
     switchToLight: 'Switch to Light Mode',
@@ -472,16 +503,16 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     liquidTotal: 'Liquid Accounts',
     owedToYou: 'Owed to You',
     youOwe: 'You Owe',
-    accountsTitle: 'Accounts & Partners',
+    accountsTitle: 'Accounts & Contacts',
     accountsSubtitle: 'Manage your wallets, banks, and shared balances with people.',
     addAccount: 'Add Account',
-    addPartner: 'Add Partner',
+    addPartner: 'Add Contact',
     filterAll: 'All',
     filterPersonal: 'Personal',
-    filterPartner: 'Partners',
-    searchPlaceholder: 'Search accounts or partners...',
+    filterPartner: 'Contacts',
+    searchPlaceholder: 'Search accounts or contacts...',
     emptyTitle: 'No matching accounts',
-    emptySubtitle: 'Try clearing your filter or add a new account or partner.',
+    emptySubtitle: 'Try clearing your filter or add a new account or contact.',
     editAccount: 'Edit Account',
     deleteAccount: 'Delete',
     deleteConfirm: 'Remove this account?',
@@ -491,7 +522,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     accountTypeLabel: 'Account Type',
     standardAccountLabel: 'Personal Account',
     standardAccountDesc: 'Cash, bank, or digital wallet',
-    partnerAccountLabel: 'Partner / Person',
+    partnerAccountLabel: 'Contact / Person',
     partnerAccountDesc: 'Track lent, owed, or shared money',
     accountNameLabel: 'Name',
     accountNamePlaceholder: 'e.g. Savings Jar, BCA, GrabPay',
@@ -508,7 +539,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     noteLabel: 'Note (Optional)',
     notePlaceholder: 'e.g. Daily spending or shared household',
     partnerRelationLabel: 'Relationship / Tag',
-    partnerRelationPlaceholder: 'e.g. Partner, Roommate, Co-founder',
+    partnerRelationPlaceholder: 'e.g. Girlfriend, Roommate, Co-founder',
     owesYouBadge: 'Owes you',
     youOweBadge: 'You owe',
     settledBadge: 'Settled',
@@ -526,7 +557,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     splitNoteHint: 'Half of the bill will be logged on your shared balance.',
     entryDateLabel: 'Date',
     linkAccountLabel: 'Also update account balance',
-    noLinkedAccount: 'Track on partner ledger only',
+    noLinkedAccount: 'Track on contact ledger only',
     adjustBalanceTitle: 'Adjust Balance',
     deposit: 'Add Funds',
     withdraw: 'Spend / Out',
@@ -541,7 +572,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       bank: 'Bank',
       ewallet: 'E-Wallet',
       savings: 'Savings',
-      partner: 'Partner / Person',
+      partner: 'Contact / Person',
     },
     currencies: {
       IDR: 'Indonesian Rupiah',
@@ -601,7 +632,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     toAccountLabel: 'To Account',
     accountSelectLabel: 'Account',
     txNotePlaceholder: 'e.g. Lunch, monthly rent, sent to Grace...',
-    partnerTransferHint: 'Transfers with a Partner account automatically update their shared ledger.',
+    partnerTransferHint: 'Transfers with a Contact account automatically update their shared ledger.',
     sameAccountError: 'Please choose two different accounts for a transfer.',
     categoryBreakdownTitle: 'Category Breakdown',
     categoryBreakdownSubtitle: 'Spending distribution for selected month',
@@ -612,6 +643,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     addCategoryTitle: 'New Category',
     editCategoryTitle: 'Edit Category',
     categoryNamePlaceholder: 'e.g. Health, Travel, Subscriptions',
+    categoryLabelEn: 'English Label',
+    categoryLabelMy: 'Burmese Label',
     categoryKindLabel: 'Used For',
     categoryKinds: {
       expense: 'Expense',
@@ -629,7 +662,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       rent: 'Rent & Utilities',
       salary: 'Teaching / Salary',
       shopping: 'Shopping',
-      gifts: 'Gifts / Partner',
+      gifts: 'Gifts / Contact',
       coffee: 'Coffee & Treats',
       freelance: 'Freelance / Bonus',
     },
@@ -666,12 +699,12 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     participantsLabel: 'People on This Bill',
     includeMeLabel: 'Include Me (My Share)',
     meLabel: 'You',
-    addFromPartners: 'Quick-add Partner:',
+    addFromPartners: 'Quick-add Contact:',
     addPersonPlaceholder: 'Name (e.g. Kevin)',
     addPhonePlaceholder: 'Phone (optional)',
     addPersonBtn: 'Add',
     recordBillExpenseLabel: 'Record bill expense on paying account',
-    recordBillExpenseHint: 'Deducts total from paying account and syncs linked Partner shares.',
+    recordBillExpenseHint: 'Deducts total from paying account and syncs linked Contact shares.',
     billTotalLabel: 'Total Bill',
     unpaidTotalLabel: 'Unpaid',
     collectedTotalLabel: 'Collected',
@@ -829,13 +862,44 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     reopenTutorialBtn: 'Re-open Welcome Tutorial',
     reopenTutorialDesc: 'Take the 4-step tour of Pite San anytime.',
     developerFooter: 'Developed by Peter Kyaw for community use',
+    developerNote:
+      "Hi, I'm Peter. I originally built Pite San (ပိုက်ဆံ) for myself and my girlfriend to make daily budgeting effortless. I'm sharing it publicly for anyone who gets bored of manually writing down expenses. Your Privacy Matters: Your financial entries stay under your control—local data is stored on your device, optional cloud sync is locked strictly to your own authenticated account, and any optional AI API key you add stays strictly on your own device.",
+    avatarLabel: 'Contact Avatar',
+    avatarHint: 'Pick a little friend',
+    avatarInitials: 'Initials',
+    categoryBudgetsTitle: 'Category Budgets',
+    categoryBudgetsSubtitle: 'Set a calm monthly limit for the categories that matter most.',
+    categoryBudgetLabel: 'Limit',
+    setCategoryBudget: 'Add category limit',
+    noCategoryBudgets: 'No category limits yet.',
+    clearCategoryBudget: 'Clear',
+    budgetTemplatesTitle: 'Budget Templates',
+    budgetTemplatesSubtitle: 'One-tap salary splits based on this month’s income.',
+    budgetTemplateBalanced: '50 / 30 / 20 Balanced',
+    budgetTemplateBalancedDesc: '50% Needs • 30% Wants • 20% Savings',
+    budgetTemplateStudent: 'Student / Tight Budget',
+    budgetTemplateStudentDesc: '65% Essentials • 15% Study/Transport • 10% Fun • 10% Savings',
+    budgetTemplateSaver: 'Aggressive Saver',
+    budgetTemplateSaverDesc: '45% Needs • 15% Wants • 40% Savings',
+    applyBudgetTemplate: 'Apply',
+    templateAppliedToast: 'Budget template applied!',
+    templateIncomeHint: 'Log some income this month to unlock one-tap templates.',
+    voiceMyanmarUnsupportedTitle: 'Burmese live speech isn’t supported here',
+    voiceMyanmarUnsupportedDesc:
+      'This browser can’t transcribe Burmese speech live. Switch the mic to English, or use your phone keyboard’s Burmese voice typing in the Smart Quick-Log bar.',
+    voiceSwitchToEnglish: 'Switch mic to English',
+    voiceUseKeyboard: 'Use keyboard voice typing',
+    voiceNoSpeechError: 'We didn’t catch that. Try speaking a little closer to the mic.',
+    voiceNetworkError: 'Speech recognition needs a network connection right now.',
+    voicePermissionError: 'Microphone access is blocked. Allow it in your browser settings.',
+    voiceKeyboardHint: 'Tip: tap the input and use your keyboard’s 🎤 Burmese voice typing.',
     versionLabel: 'Version',
     tutorialSkip: 'Skip',
     tutorialNext: 'Next',
     tutorialGetStarted: 'Get Started',
     tutorialWelcomeTitle: 'Welcome to Pite San',
-    tutorialStep1Title: 'Accounts & Partner Tracking',
-    tutorialStep1Desc: 'Add Cash, Bank, e-wallets, or a Partner/Person account to track shared balances.',
+    tutorialStep1Title: 'Accounts & Contact Tracking',
+    tutorialStep1Desc: 'Add Cash, Bank, e-wallets, or a Contact/Person account to track shared balances.',
     tutorialStep2Title: 'Daily Log & Calendar',
     tutorialStep2Desc: 'Record income/expenses in any currency and view daily spending on the calendar.',
     tutorialStep3Title: 'Split Bills & WhatsApp Photo Receipts',
@@ -934,7 +998,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
   },
   my: {
     appName: 'Pite San (ပိုက်ဆံ)',
-    appSubtitle: 'ကိုယ်ပိုင်နှင့် မိတ်ဖက် ငွေကြေးစီမံခန့်ခွဲမှု',
+    appSubtitle: 'ကိုယ်ပိုင်နှင့် အဆက်အသွယ် ငွေကြေးစီမံခန့်ခွဲမှု',
     installApp: 'အက်ပ် ထည့်သွင်းရန်',
     switchToDark: 'အမှောင်မုဒ်သို့ ပြောင်းရန်',
     switchToLight: 'အလင်းမုဒ်သို့ ပြောင်းရန်',
@@ -953,16 +1017,16 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     liquidTotal: 'ကိုယ်ပိုင် ငွေစာရင်းများ',
     owedToYou: 'ပြန်ရရန်ရှိငွေ',
     youOwe: 'ပြန်ပေးရန်ရှိငွေ',
-    accountsTitle: 'ငွေစာရင်းနှင့် မိတ်ဖက်များ',
-    accountsSubtitle: 'ငွေသား၊ ဘဏ်၊ ပိုက်ဆံအိတ်နှင့် မိတ်ဖက်မျှဝေငွေများကို စီမံပါ။',
+    accountsTitle: 'ငွေစာရင်းနှင့် အဆက်အသွယ်များ',
+    accountsSubtitle: 'ငွေသား၊ ဘဏ်၊ ပိုက်ဆံအိတ်နှင့် အဆက်အသွယ်မျှဝေငွေများကို စီမံပါ။',
     addAccount: 'စာရင်းအသစ်ထည့်',
-    addPartner: 'မိတ်ဖက်ထည့်ရန်',
+    addPartner: 'အဆက်အသွယ်ထည့်ရန်',
     filterAll: 'အားလုံး',
     filterPersonal: 'ကိုယ်ပိုင်',
-    filterPartner: 'မိတ်ဖက်များ',
-    searchPlaceholder: 'စာရင်း သို့မဟုတ် မိတ်ဖက် ရှာဖွေရန်...',
+    filterPartner: 'အဆက်အသွယ်များ',
+    searchPlaceholder: 'စာရင်း သို့မဟုတ် အဆက်အသွယ် ရှာဖွေရန်...',
     emptyTitle: 'ကိုက်ညီသော စာရင်းမရှိပါ',
-    emptySubtitle: 'စစ်ထုတ်မှုကို ရှင်းလင်းပါ သို့မဟုတ် စာရင်းအသစ်တစ်ခု ထည့်ပါ။',
+    emptySubtitle: 'စစ်ထုတ်မှုကို ရှင်းလင်းပါ သို့မဟုတ် စာရင်းအသစ်/အဆက်အသွယ်အသစ် ထည့်ပါ။',
     editAccount: 'စာရင်းပြင်ဆင်ရန်',
     deleteAccount: 'ဖျက်ရန်',
     deleteConfirm: 'ဤစာရင်းကို ဖျက်မည်လား?',
@@ -972,7 +1036,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     accountTypeLabel: 'စာရင်း အမျိုးအစား',
     standardAccountLabel: 'ကိုယ်ပိုင် စာရင်း',
     standardAccountDesc: 'ငွေသား၊ ဘဏ် သို့မဟုတ် အီလက်ထရွန်နစ် ပိုက်ဆံအိတ်',
-    partnerAccountLabel: 'မိတ်ဖက် / လူပုဂ္ဂိုလ်',
+    partnerAccountLabel: 'အဆက်အသွယ် / လူပုဂ္ဂိုလ်',
     partnerAccountDesc: 'ချေးငွေ၊ အကြွေးနှင့် မျှဝေသုံးငွေများ မှတ်တမ်းတင်ရန်',
     accountNameLabel: 'အမည်',
     accountNamePlaceholder: 'ဥပမာ - Pite San၊ CB Bank, KBZPay',
@@ -989,7 +1053,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     noteLabel: 'မှတ်ချက် (မထည့်လည်းရ)',
     notePlaceholder: 'ဥပမာ - နေ့စဉ်သုံးငွေ သို့မဟုတ် နှစ်ဦးစာ အသုံးစရိတ်',
     partnerRelationLabel: 'ဆက်နွှယ်မှု / တဂ်',
-    partnerRelationPlaceholder: 'ဥပမာ - မိတ်ဖက်၊ အခန်းဖော်၊ သူငယ်ချင်း',
+    partnerRelationPlaceholder: 'ဥပမာ - ချစ်သူ၊ အခန်းဖော်၊ သူငယ်ချင်း',
     owesYouBadge: 'ပြန်ရရန်ရှိ',
     youOweBadge: 'ပြန်ပေးရန်ရှိ',
     settledBadge: 'စာရင်းရှင်းပြီး',
@@ -999,7 +1063,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     viewLedger: 'မျှဝေမှတ်တမ်း',
     settleUp: 'စာရင်းရှင်းမည်',
     settleConfirmText: 'စာရင်းရှင်းပြီးအဖြစ် မှတ်သားရန်',
-    partnerLedgerTitle: 'မိတ်ဖက် ငွေစာရင်းမှတ်တမ်း',
+    partnerLedgerTitle: 'အဆက်အသွယ် ငွေစာရင်းမှတ်တမ်း',
     noLedgerEntries: 'မျှဝေငွေစာရင်း မှတ်တမ်း မရှိသေးပါ။',
     entryTypeLabel: 'လုပ်ဆောင်ချက် အမျိုးအစား',
     amountLabel: 'ပမာဏ',
@@ -1007,7 +1071,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     splitNoteHint: 'တစ်ဝက်ပမာဏကို မျှဝေလက်ကျန်ထဲသို့ ထည့်သွင်းပေးပါမည်။',
     entryDateLabel: 'ရက်စွဲ',
     linkAccountLabel: 'ကိုယ်ပိုင်စာရင်းနှင့် ချိတ်ဆက်ပြင်ဆင်ရန်',
-    noLinkedAccount: 'မိတ်ဖက်စာရင်းတွင်သာ မှတ်တမ်းတင်မည်',
+    noLinkedAccount: 'အဆက်အသွယ်စာရင်းတွင်သာ မှတ်တမ်းတင်မည်',
     adjustBalanceTitle: 'လက်ကျန်ငွေ ပြင်ဆင်ရန်',
     deposit: 'ငွေထည့်ရန်',
     withdraw: 'သုံးစွဲ / ထုတ်ယူ',
@@ -1022,7 +1086,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       bank: 'ဘဏ်စာရင်း',
       ewallet: 'ပိုက်ဆံအိတ်',
       savings: 'စုငွေ',
-      partner: 'မိတ်ဖက် / လူပုဂ္ဂိုလ်',
+      partner: 'အဆက်အသွယ် / လူပုဂ္ဂိုလ်',
     },
     currencies: {
       IDR: 'အင်ဒိုနီးရှား ရူပီယာ',
@@ -1082,7 +1146,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     toAccountLabel: 'သို့ စာရင်း',
     accountSelectLabel: 'ငွေစာရင်း',
     txNotePlaceholder: 'ဥပမာ - နေ့လယ်စာ၊ အိမ်လခ၊ Grace ထံ လွှဲငွေ...',
-    partnerTransferHint: 'မိတ်ဖက်စာရင်းနှင့် လွှဲပြောင်းပါက မျှဝေလက်ကျန်ကို အလိုအလျောက် ပြင်ဆင်ပေးပါမည်။',
+    partnerTransferHint: 'အဆက်အသွယ်စာရင်းနှင့် လွှဲပြောင်းပါက မျှဝေလက်ကျန်ကို အလိုအလျောက် ပြင်ဆင်ပေးပါမည်။',
     sameAccountError: 'လွှဲပြောင်းရန် မတူညီသော စာရင်းနှစ်ခုကို ရွေးချယ်ပါ။',
     categoryBreakdownTitle: 'အမျိုးအစားအလိုက် ခွဲခြမ်းစိတ်ဖြာမှု',
     categoryBreakdownSubtitle: 'ရွေးချယ်ထားသော လအတွက် အသုံးစရိတ် အချိုးအစား',
@@ -1093,6 +1157,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     addCategoryTitle: 'အမျိုးအစား အသစ်ထည့်ရန်',
     editCategoryTitle: 'အမျိုးအစား ပြင်ဆင်ရန်',
     categoryNamePlaceholder: 'ဥပမာ - ကျန်းမာရေး၊ ခရီးသွား၊ အင်တာနက်',
+    categoryLabelEn: 'အင်္ဂလိပ်အမည်',
+    categoryLabelMy: 'မြန်မာအမည်',
     categoryKindLabel: 'အသုံးပြုမည့် ပုံစံ',
     categoryKinds: {
       expense: 'အသုံးစရိတ်',
@@ -1110,7 +1176,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       rent: 'အိမ်လခနှင့် မီတာခ',
       salary: 'သင်ကြားရေး / လစာ',
       shopping: 'ဈေးဝယ်ခြင်း',
-      gifts: 'လက်ဆောင် / မိတ်ဖက်',
+      gifts: 'လက်ဆောင် / အဆက်အသွယ်',
       coffee: 'ကော်ဖီနှင့် အဆာပြေ',
       freelance: 'အပိုဝင်ငွေ / ဘောနပ်စ်',
     },
@@ -1147,12 +1213,12 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     participantsLabel: 'ပါဝင်သူများ',
     includeMeLabel: 'မိမိကိုယ်တိုင် ထည့်သွင်းမည်',
     meLabel: 'သင်',
-    addFromPartners: 'မိတ်ဖက်စာရင်းမှ ထည့်ရန်:',
+    addFromPartners: 'အဆက်အသွယ်စာရင်းမှ ထည့်ရန်:',
     addPersonPlaceholder: 'အမည် (ဥပမာ - Kevin)',
     addPhonePlaceholder: 'ဖုန်းနံပါတ် (မထည့်လည်းရ)',
     addPersonBtn: 'ထည့်ရန်',
     recordBillExpenseLabel: 'ပေးချေသည့် စာရင်းတွင် အသုံးစရိတ် မှတ်တမ်းတင်မည်',
-    recordBillExpenseHint: 'စုစုပေါင်းငွေကို ပေးချေသည့်စာရင်းမှ နုတ်ပြီး ချိတ်ဆက်ထားသော မိတ်ဖက်လက်ကျန်ကို ပြင်ဆင်ပေးမည်။',
+    recordBillExpenseHint: 'စုစုပေါင်းငွေကို ပေးချေသည့်စာရင်းမှ နုတ်ပြီး ချိတ်ဆက်ထားသော အဆက်အသွယ်လက်ကျန်ကို ပြင်ဆင်ပေးမည်။',
     billTotalLabel: 'စုစုပေါင်း ဘေလ်',
     unpaidTotalLabel: 'မပေးရသေး',
     collectedTotalLabel: 'ရရှိပြီး',
@@ -1310,13 +1376,44 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     reopenTutorialBtn: 'နောက်ထပ် လမ်းညွှန်ပြသရန်',
     reopenTutorialDesc: 'Pite San ၏ ၄ ဆင့်လမ်းညွှန်ကို အချိန်မရွေး ပြန်ကြည့်ပါ။',
     developerFooter: 'Developed by Peter Kyaw for community use',
+    developerNote:
+      'မင်္ဂလာပါ၊ ကျွန်တော် Peter ပါ။ Pite San (ပိုက်ဆံ) ကို ကျွန်တော်နဲ့ ချစ်သူတို့ နေ့စဉ် အသုံးစရိတ်တွေကို လွယ်ကူပေါ့ပါးစွာ မှတ်တမ်းတင်နိုင်ဖို့ ရည်ရွယ်ပြီး ဖန်တီးခဲ့တာပါ။ နေ့တိုင်း စာရင်းလိုက်ရေးရတာ ပျင်းတဲ့သူတိုင်း အခမဲ့ အသုံးပြုနိုင်အောင် အများပြည်သူအတွက် မျှဝေပေးထားပါတယ်။ ကိုယ်ရေးလုံခြုံမှု: သင့်ငွေကြေးအချက်အလက်တွေဟာ သင့်ထိန်းချုပ်မှုအောက်မှာပဲ ရှိနေပြီး စက်ထဲမှာပဲ သိမ်းဆည်းထားသလို Cloud Sync သုံးရင်လည်း သင့်ကိုယ်ပိုင်အကောင့်တစ်ခုတည်းကသာ ကြည့်ရှုနိုင်ပါတယ်။ AI API Key ထည့်သုံးရင်လည်း သင့်စက်ထဲမှာပဲ လုံခြုံစွာ သိမ်းထားပေးပါတယ်။',
+    avatarLabel: 'အဆက်အသွယ် ပုံ',
+    avatarHint: 'ကြိုက်နှစ်သက်ရာ ရွေးပါ',
+    avatarInitials: 'အစအန',
+    categoryBudgetsTitle: 'အမျိုးအစားအလိုက် ဘတ်ဂျက်',
+    categoryBudgetsSubtitle: 'အရေးကြီးသော အမျိုးအစားများအတွက် နေ့စဉ်သုံး ကန့်သတ်ချက် သတ်မှတ်ပါ။',
+    categoryBudgetLabel: 'ကန့်သတ်ချက်',
+    setCategoryBudget: 'အမျိုးအစား ကန့်သတ်ချက် ထည့်ရန်',
+    noCategoryBudgets: 'အမျိုးအစား ကန့်သတ်ချက် မရှိသေးပါ။',
+    clearCategoryBudget: 'ရှင်းရန်',
+    budgetTemplatesTitle: 'ဘတ်ဂျက် ပုံစံများ',
+    budgetTemplatesSubtitle: 'ဒီလ ဝင်ငွေအပေါ် အခြေခံပြီး တစ်ချက်နှိပ်ရုံဖြင့် လစာခွဲဝေနိုင်သည်။',
+    budgetTemplateBalanced: '၅၀ / ၃၀ / ၂၀ မျှတ',
+    budgetTemplateBalancedDesc: '၅၀% လိုအပ်ချက် • ၃၀% ဆန္ဒ • ၂၀% စုငွေ',
+    budgetTemplateStudent: 'ကျောင်းသား / တင်းကျပ် ဘတ်ဂျက်',
+    budgetTemplateStudentDesc: '၆၅% မရှိမဖြစ် • ၁၅% ပညာ/သွားလာရေး • ၁၀% ပျော်ရွှင်မှု • ၁၀% စုငွေ',
+    budgetTemplateSaver: 'ပြင်းထန်စုငွေ',
+    budgetTemplateSaverDesc: '၄၅% လိုအပ်ချက် • ၁၅% ဆန္ဒ • ၄၀% စုငွေ',
+    applyBudgetTemplate: 'အသုံးပြုရန်',
+    templateAppliedToast: 'ဘတ်ဂျက်ပုံစံ သုံးပြီးပါပြီ!',
+    templateIncomeHint: 'ဒီလ ဝင်ငွေအနည်းငယ် မှတ်တမ်းတင်ပါက တစ်ချက်နှိပ် ပုံစံများ ရနိုင်ပါမည်။',
+    voiceMyanmarUnsupportedTitle: 'ဤနေရာတွင် မြန်မာစကားဖြင့် တိုက်ရိုက်ဖော်ထုတ်မှု မရနိုင်ပါ',
+    voiceMyanmarUnsupportedDesc:
+      'ဤဘရောက်ဇာသည် မြန်မာစကားကို တိုက်ရိုက် စာဖြစ်အောင် မလုပ်နိုင်ပါ။ မိုက်ကို အင်္ဂလိပ်သို့ ပြောင်းပါ၊ သို့မဟုတ် Smart Quick-Log အကွက်ထဲတွင် ဖုန်းကီးဘုတ်၏ မြန်မာအသံစာရိုက်ခြင်းကို အသုံးပြုပါ။',
+    voiceSwitchToEnglish: 'မိုက်ကို အင်္ဂလိပ်သို့ ပြောင်းရန်',
+    voiceUseKeyboard: 'ကီးဘုတ် အသံစာရိုက်ခြင်း သုံးရန်',
+    voiceNoSpeechError: 'အသံ မကြားရပါ။ မိုက်နှင့် နီးကပ်စွာ ထပ်ပြောကြည့်ပါ။',
+    voiceNetworkError: 'အသံဖော်ထုတ်ရန် ကွန်ရက်ချိတ်ဆက်မှု လိုအပ်နေပါသည်။',
+    voicePermissionError: 'မိုက်ခရိုဖုန်း အသုံးပြုခွင့် ပိတ်ထားပါသည်။ ဘရောက်ဇာ ဆက်တင်တွင် ခွင့်ပြုပါ။',
+    voiceKeyboardHint: 'အကြံပြုချက် - အကွက်ကို နှိပ်ပြီး ကီးဘုတ်၏ 🎤 မြန်မာအသံစာရိုက်ခြင်းကို သုံးပါ။',
     versionLabel: 'ဗားရှင်း',
     tutorialSkip: 'ကျော်ရန်',
     tutorialNext: 'ရှေ့သို့',
     tutorialGetStarted: 'စတင်ရန်',
     tutorialWelcomeTitle: 'Pite San မှ ကြိုဆိုပါသည်',
-    tutorialStep1Title: 'စာရင်းများနှင့် မိတ်ဖက်ခြေရာခံခြင်း',
-    tutorialStep1Desc: 'ငွေသား၊ ဘဏ်၊ e-wallet သို့မဟုတ် မိတ်ဖက်/လူတစ်ဦးချင်း စာရင်းကို ထည့်ပြီး မျှဝေငွေလက်ကျန်များကို ခြေရာခံပါ။',
+    tutorialStep1Title: 'စာရင်းများနှင့် အဆက်အသွယ် ခြေရာခံခြင်း',
+    tutorialStep1Desc: 'ငွေသား၊ ဘဏ်၊ e-wallet သို့မဟုတ် အဆက်အသွယ်/လူတစ်ဦးချင်း စာရင်းကို ထည့်ပြီး မျှဝေငွေလက်ကျန်များကို ခြေရာခံပါ။',
     tutorialStep2Title: 'နေ့စဉ်မှတ်တမ်းနှင့် ပြက္ခဒိန်',
     tutorialStep2Desc: 'ငွေကြေးမည်သည့်အမျိုးအစားမဆို ဝင်ငွေ/အသုံးစရိတ် မှတ်တမ်းတင်ပြီး ပြက္ခဒိန်တွင် နေ့စဉ်အသုံးစရိတ်ကို ကြည့်ပါ။',
     tutorialStep3Title: 'ဘေလ်ခွဲခြင်းနှင့် WhatsApp ဓာတ်ပုံဖြတ်ပိုင်း',

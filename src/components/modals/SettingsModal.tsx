@@ -1379,26 +1379,34 @@ export function SettingsModal({
         </section>
 
         {/* Developer Info Footer Card */}
-        <footer className="glass-neu rounded-2xl p-4 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <span className="neu-icon-well w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 overflow-hidden">
-              <img
-                src="/icon.svg"
-                alt={t.appName}
-                className="w-8 h-8 object-contain"
-                draggable={false}
-              />
-            </span>
-            <div className="min-w-0">
-              <div className="text-xs font-semibold text-slate-700">{t.developerFooter}</div>
-              <div className="text-[11px] text-slate-500">
-                {t.appName} · {t.versionLabel} 1.0.0
+        <footer className="glass-neu rounded-2xl p-4 space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <span className="neu-icon-well w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 overflow-hidden">
+                <img
+                  src="/icon.svg"
+                  alt={t.appName}
+                  className="w-8 h-8 object-contain"
+                  draggable={false}
+                />
+              </span>
+              <div className="min-w-0">
+                <div className="text-xs font-semibold text-slate-700">{t.developerFooter}</div>
+                <div className="text-[11px] text-slate-500">
+                  {t.appName} · {t.versionLabel} 1.0.0
+                </div>
               </div>
             </div>
+            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 shrink-0">
+              v1.0.0
+            </span>
           </div>
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 shrink-0">
-            v1.0.0
-          </span>
+          <p
+            className="text-[11px] text-slate-500 leading-relaxed whitespace-pre-line"
+            style={lang === 'my' ? { lineHeight: 1.9 } : undefined}
+          >
+            {t.developerNote}
+          </p>
         </footer>
       </div>
     </GlassModal>

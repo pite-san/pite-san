@@ -22,7 +22,7 @@ export const ACCOUNT_ICONS: { name: AccountIconName; label: string }[] = [
   { name: 'credit-card', label: 'Card' },
   { name: 'piggy-bank', label: 'Savings' },
   { name: 'coins', label: 'Coins' },
-  { name: 'heart-handshake', label: 'Partner' },
+  { name: 'heart-handshake', label: 'Contact' },
   { name: 'user', label: 'Person' },
   { name: 'users', label: 'Group' },
   { name: 'sparkles', label: 'Goal' },

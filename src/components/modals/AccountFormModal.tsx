@@ -14,6 +14,7 @@ import { CURRENCIES } from '../../utils/currency';
 import { parseAmountInput } from '../../utils/parseAmount';
 import { getAccountBalanceInCurrency, getAccountDisplayName } from '../../utils/accountHelpers';
 import { ACCOUNT_ICONS, ACCENT_STYLES, AccountIcon } from '../ui/AccountIcon';
+import { ContactAvatarPicker } from '../ui/ContactAvatar';
 import { GlassModal } from '../ui/GlassModal';
 
 interface AccountFormModalProps {
@@ -35,6 +36,7 @@ interface AccountFormModalProps {
     note: string;
     partnerRelation: string;
     phone: string;
+    avatar?: string;
   }) => void;
   onDelete?: (accountId: string) => void;
 }
@@ -62,6 +64,7 @@ export function AccountFormModal({
   const [note, setNote] = useState('');
   const [partnerRelation, setPartnerRelation] = useState('');
   const [phone, setPhone] = useState('');
+  const [avatar, setAvatar] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [initialFormattedAmount, setInitialFormattedAmount] = useState('');
   const [initialDirection, setInitialDirection] = useState<'lent' | 'owed' | 'even'>('even');
@@ -81,6 +84,7 @@ export function AccountFormModal({
       setNote(editingAccount.note ?? '');
       setPartnerRelation(editingAccount.partnerRelation ?? '');
       setPhone(editingAccount.phone ?? '');
+      setAvatar(editingAccount.avatar ?? '');
 
       const currentBalance = getAccountBalanceInCurrency(editingAccount, currency);
       const decimals = currencyMeta.decimals;
@@ -105,6 +109,7 @@ export function AccountFormModal({
       setNote('');
       setPartnerRelation('');
       setPhone('');
+      setAvatar('');
       setInitialFormattedAmount('');
       setInitialDirection('lent');
     }
@@ -163,6 +168,7 @@ export function AccountFormModal({
       note: note.trim(),
       partnerRelation: partnerRelation.trim(),
       phone: phone.trim(),
+      avatar: kind === 'partner' && avatar ? avatar : undefined,
     });
     onClose();
   };
@@ -242,6 +248,13 @@ export function AccountFormModal({
             className="w-full neu-inset rounded-2xl px-4 py-2.5 text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-300/70"
           />
         </div>
+
+        {/* Contact Avatar Picker */}
+        {kind === 'partner' && (
+          <div className="glass-neu rounded-2xl p-3.5">
+            <ContactAvatarPicker name={name} value={avatar} onChange={setAvatar} t={t} />
+          </div>
+        )}
 
         {/* Category OR Partner Relation */}
         {kind === 'standard' ? (

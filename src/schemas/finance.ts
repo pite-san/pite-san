@@ -36,6 +36,24 @@ export const categoryIconSchema = z.enum([
   'gamepad-2',
   'repeat',
   'sparkles',
+  'shopping-cart',
+  'fuel',
+  'wifi',
+  'smartphone',
+  'stethoscope',
+  'pill',
+  'dumbbell',
+  'book-open',
+  'shirt',
+  'paw-print',
+  'film',
+  'music',
+  'piggy-bank',
+  'trending-up',
+  'hand-heart',
+  'laptop',
+  'banknote',
+  'award',
 ]);
 export const accentToneSchema = z.enum([
   'slate',
@@ -120,6 +138,7 @@ export const accountSchema = z
     note: z.string().optional(),
     partnerRelation: z.string().optional(),
     phone: z.string().optional(),
+    avatar: z.string().optional(),
     partnerEntries: z.array(partnerLedgerEntrySchema).optional(),
     updatedAt: nonEmptyString,
   })
@@ -139,6 +158,7 @@ export const transactionSchema = z
     createdAt: nonEmptyString,
     isGift: z.boolean().optional(),
     personName: z.string().optional(),
+    personAvatar: z.string().optional(),
   })
   .passthrough();
 
@@ -146,6 +166,8 @@ export const categorySchema = z
   .object({
     id: nonEmptyString,
     name: nonEmptyString,
+    labelEn: z.string().optional(),
+    labelMy: z.string().optional(),
     defaultKey: defaultCategoryKeySchema.optional(),
     kind: categoryKindSchema,
     icon: categoryIconSchema,
@@ -166,6 +188,8 @@ export const monthlyBudgetSchema = z
   .object({
     amount: z.number().finite().positive(),
     currency: currencySchema,
+    categoryLimits: z.record(z.string(), z.number().finite().nonnegative()).optional(),
+    templateId: z.enum(['balanced', 'student', 'saver']).optional(),
   })
   .passthrough();
 
@@ -184,6 +208,7 @@ export const splitParticipantSchema = z
     name: z.string(),
     phone: z.string().optional(),
     isMe: z.boolean().optional(),
+    avatar: z.string().optional(),
     partnerAccountId: z.string().optional(),
     shareAmount: nonNegativeNumber,
     paid: z.boolean(),

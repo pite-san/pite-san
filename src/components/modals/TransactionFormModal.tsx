@@ -36,6 +36,7 @@ import { playPop } from '../../utils/sounds';
 import { triggerHaptic } from '../../utils/haptics';
 import { ACCENT_STYLES } from '../ui/AccountIcon';
 import { CategoryIcon, getCategoryDisplayName } from '../ui/CategoryIcon';
+import { ContactAvatarPicker } from '../ui/ContactAvatar';
 import { GlassModal } from '../ui/GlassModal';
 
 interface TransactionFormModalProps {
@@ -55,6 +56,8 @@ interface TransactionFormModalProps {
   initialParse?: SmartLogParseResult | null;
   /** Optional Gemini API key stored only in local device localStorage. */
   geminiApiKey?: string;
+  /** Focus the Smart Quick-Log input on open (used by Burmese keyboard fallback). */
+  autoFocusQuickLog?: boolean;
   t: Translations;
   onSave: (payload: Omit<Transaction, 'id' | 'createdAt'> & { id?: string }) => void;
   onDelete?: (txId: string) => void;
@@ -75,6 +78,7 @@ export function TransactionFormModal({
   initialSmartText,
   initialParse,
   geminiApiKey,
+  autoFocusQuickLog = false,
   t,
   onSave,
   onDelete,
@@ -89,6 +93,7 @@ export function TransactionFormModal({
   const [note, setNote] = useState('');
   const [isGift, setIsGift] = useState(false);
   const [personName, setPersonName] = useState('');
+  const [personAvatar, setPersonAvatar] = useState('');
   const [aiBusy, setAiBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -100,7 +105,9 @@ export function TransactionFormModal({
     () => getSpeechRecognitionConstructor() !== null
   );
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const quickLogInputRef = useRef<HTMLInputElement | null>(null);
   const speechHadResultRef = useRef(false);
+  const speechErroredRef = useRef(false);
   const initialAppliedRef = useRef(false);
 
   const currencyMeta = CURRENCIES[currency];
@@ -223,6 +230,7 @@ export function TransactionFormModal({
       setNote(editingTransaction.note);
       setIsGift(editingTransaction.isGift === true);
       setPersonName(editingTransaction.personName ?? '');
+      setPersonAvatar(editingTransaction.personAvatar ?? '');
     } else {
       setType('expense');
       setAmountInput('');
@@ -235,6 +243,7 @@ export function TransactionFormModal({
       setNote('');
       setIsGift(false);
       setPersonName('');
+      setPersonAvatar('');
     }
     setAiBusy(false);
     initialAppliedRef.current = false;
@@ -351,6 +360,14 @@ export function TransactionFormModal({
     };
   }, []);
 
+  useEffect(() => {
+    if (!isOpen || !autoFocusQuickLog) return;
+    const timer = window.setTimeout(() => {
+      quickLogInputRef.current?.focus();
+    }, 260);
+    return () => window.clearTimeout(timer);
+  }, [isOpen, autoFocusQuickLog]);
+
   const stopListening = useCallback(() => {
     try {
       recognitionRef.current?.stop();
@@ -365,6 +382,7 @@ export function TransactionFormModal({
 
     setSpeechError('');
     speechHadResultRef.current = false;
+    speechErroredRef.current = false;
 
     const previous = recognitionRef.current;
     if (previous) {
@@ -405,7 +423,21 @@ export function TransactionFormModal({
       setIsListening(false);
       recognitionRef.current = null;
       speechHadResultRef.current = false;
-      if (event.error !== 'aborted' && event.error !== 'no-speech') {
+      if (event.error === 'aborted') return;
+      speechErroredRef.current = true;
+      if (event.error === 'language-not-supported') {
+        setSpeechError(speechLang === 'my' ? 'my-unsupported' : 'unsupported');
+      } else if (event.error === 'no-speech') {
+        setSpeechError(speechLang === 'my' ? 'my-unsupported' : 'no-speech');
+      } else if (event.error === 'network') {
+        setSpeechError('network');
+      } else if (
+        event.error === 'not-allowed' ||
+        event.error === 'service-not-allowed' ||
+        event.error === 'audio-capture'
+      ) {
+        setSpeechError('permission');
+      } else {
         setSpeechError(smartLogCopy.micError);
       }
     };
@@ -417,6 +449,10 @@ export function TransactionFormModal({
         speechHadResultRef.current = false;
         playPop();
         triggerHaptic();
+        return;
+      }
+      if (speechLang === 'my' && !speechErroredRef.current) {
+        setSpeechError('my-unsupported');
       }
     };
 
@@ -469,6 +505,18 @@ export function TransactionFormModal({
   const involvesPartner =
     (type === 'transfer' && (fromAcc?.kind === 'partner' || toAcc?.kind === 'partner')) ||
     (type !== 'transfer' && fromAcc?.kind === 'partner');
+  const speechErrorMessage =
+    speechError === 'my-unsupported'
+      ? ''
+      : speechError === 'no-speech'
+        ? t.voiceNoSpeechError
+        : speechError === 'network'
+          ? t.voiceNetworkError
+          : speechError === 'permission'
+            ? t.voicePermissionError
+            : speechError === 'unsupported'
+              ? t.voiceMyanmarUnsupportedTitle
+              : speechError;
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -509,6 +557,7 @@ export function TransactionFormModal({
       date: date || new Date().toISOString().slice(0, 10),
       isGift: giftActive ? true : undefined,
       personName: giftActive && personName.trim() ? personName.trim() : undefined,
+      personAvatar: giftActive && personAvatar ? personAvatar : undefined,
     });
     onClose();
   };
@@ -533,6 +582,7 @@ export function TransactionFormModal({
             >
               <Sparkles className="w-4 h-4 text-sky-500 shrink-0" />
               <input
+                ref={quickLogInputRef}
                 type="text"
                 value={quickLogText}
                 onChange={(event) => {
@@ -611,9 +661,61 @@ export function TransactionFormModal({
               </div>
             )}
 
-            {speechError && (
+            {speechError === 'my-unsupported' && (
+              <motion.div
+                initial={{ opacity: 0, y: -4, scale: 0.98 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{ type: 'spring', stiffness: 420, damping: 26 }}
+                className="mx-1 rounded-2xl neu-inset p-3 space-y-2"
+              >
+                <div className="text-[11px] font-bold text-slate-700">
+                  {t.voiceMyanmarUnsupportedTitle}
+                </div>
+                <p
+                  className="text-[11px] text-slate-500 leading-snug"
+                  style={lang === 'my' ? { lineHeight: 1.9 } : undefined}
+                >
+                  {t.voiceMyanmarUnsupportedDesc}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <motion.button
+                    type="button"
+                    whileHover={{ scale: 1.03 }}
+                    whileTap={{ scale: 0.94 }}
+                    onClick={() => {
+                      setSpeechLang('en');
+                      setSpeechError('');
+                      quickLogInputRef.current?.focus();
+                    }}
+                    className="neu-btn-primary px-3 py-1.5 rounded-xl text-[11px] font-semibold cursor-pointer"
+                  >
+                    {t.voiceSwitchToEnglish}
+                  </motion.button>
+                  <motion.button
+                    type="button"
+                    whileHover={{ scale: 1.03 }}
+                    whileTap={{ scale: 0.94 }}
+                    onClick={() => {
+                      setSpeechError('');
+                      quickLogInputRef.current?.focus();
+                    }}
+                    className="neu-btn px-3 py-1.5 rounded-xl text-[11px] font-semibold text-slate-600 cursor-pointer"
+                  >
+                    {t.voiceUseKeyboard}
+                  </motion.button>
+                </div>
+                <p
+                  className="text-[10px] text-slate-400 leading-snug"
+                  style={lang === 'my' ? { lineHeight: 1.9 } : undefined}
+                >
+                  {t.voiceKeyboardHint}
+                </p>
+              </motion.div>
+            )}
+
+            {speechError && speechError !== 'my-unsupported' && (
               <div className="px-3 text-[11px] font-medium text-rose-500">
-                {speechError}
+                {speechErrorMessage}
               </div>
             )}
 
@@ -640,7 +742,7 @@ export function TransactionFormModal({
                 )}
                 {smartPreviewCategory && (
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold border border-white/80 bg-white/60 text-slate-700 backdrop-blur-sm">
-                    {getCategoryDisplayName(smartPreviewCategory, t)}
+                    {getCategoryDisplayName(smartPreviewCategory, t, lang)}
                   </span>
                 )}
                 {smartPreviewAccount && (
@@ -687,7 +789,7 @@ export function TransactionFormModal({
                     >
                       <CategoryIcon name={cat.icon} className="w-3 h-3" />
                     </span>
-                    <span>{getCategoryDisplayName(cat, t)}</span>
+                    <span>{getCategoryDisplayName(cat, t, lang)}</span>
                   </motion.button>
                 );
               })}
@@ -795,6 +897,14 @@ export function TransactionFormModal({
                     onChange={(e) => setPersonName(e.target.value)}
                     placeholder={t.giftFromPersonPlaceholder}
                     className="w-full neu-inset rounded-2xl px-4 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-300/70"
+                  />
+                </div>
+                <div className="rounded-2xl neu-inset p-3">
+                  <ContactAvatarPicker
+                    name={personName}
+                    value={personAvatar}
+                    onChange={setPersonAvatar}
+                    t={t}
                   />
                 </div>
               </>
@@ -938,7 +1048,7 @@ export function TransactionFormModal({
                       <CategoryIcon name={cat.icon} className="w-3.5 h-3.5" />
                     </span>
                     <span className="text-xs font-semibold text-slate-700 truncate">
-                      {getCategoryDisplayName(cat, t)}
+                      {getCategoryDisplayName(cat, t, lang)}
                     </span>
                   </motion.button>
                 );

@@ -43,7 +43,25 @@ export type CategoryIconName =
   | 'briefcase'
   | 'gamepad-2'
   | 'repeat'
-  | 'sparkles';
+  | 'sparkles'
+  | 'shopping-cart'
+  | 'fuel'
+  | 'wifi'
+  | 'smartphone'
+  | 'stethoscope'
+  | 'pill'
+  | 'dumbbell'
+  | 'book-open'
+  | 'shirt'
+  | 'paw-print'
+  | 'film'
+  | 'music'
+  | 'piggy-bank'
+  | 'trending-up'
+  | 'hand-heart'
+  | 'laptop'
+  | 'banknote'
+  | 'award';
 
 export type AccentTone =
   | 'slate'
@@ -97,6 +115,8 @@ export interface Account {
   /** Partner-specific tracking fields */
   partnerRelation?: string;
   phone?: string;
+  /** Optional fun avatar key (emoji or preset) for contact accounts. */
+  avatar?: string;
   partnerEntries?: PartnerLedgerEntry[];
   updatedAt: string;
 }
@@ -118,6 +138,9 @@ export type DefaultCategoryKey =
 export interface TransactionCategory {
   id: string;
   name: string;
+  /** Optional bilingual labels so custom categories never fall back to a mismatched key. */
+  labelEn?: string;
+  labelMy?: string;
   defaultKey?: DefaultCategoryKey;
   kind: CategoryKind;
   icon: CategoryIconName;
@@ -140,6 +163,8 @@ export interface Transaction {
   isGift?: boolean;
   /** Optional giver name for gift entries (e.g. Mom, Grace, Friend). */
   personName?: string;
+  /** Optional fun avatar key for the gift giver. */
+  personAvatar?: string;
 }
 
 export interface CurrencyMeta {
@@ -163,7 +188,13 @@ export interface CurrencyTotals {
 export interface MonthlyBudgetSetting {
   amount: number;
   currency: CurrencyCode;
+  /** Optional per-category monthly limits keyed by category ID (same currency). */
+  categoryLimits?: Record<string, number>;
+  /** Last applied salary template preset, for UI highlight only. */
+  templateId?: BudgetTemplateId;
 }
+
+export type BudgetTemplateId = 'balanced' | 'student' | 'saver';
 
 // Phase 3: Split Bill & WhatsApp Voucher
 export interface PaymentTransferDetails {
@@ -188,6 +219,8 @@ export interface SplitParticipant {
   name: string;
   phone?: string;
   isMe?: boolean;
+  /** Optional fun avatar key for this participant. */
+  avatar?: string;
   /** Linked Partner account ID if pulled from saved Partners */
   partnerAccountId?: string;
   /** Share amount in bill currency */

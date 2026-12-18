@@ -30,6 +30,7 @@ import {
 import {
   Account,
   AccountKind,
+  BudgetTemplateId,
   ColorMode,
   CurrencyCode,
   CurrencyTotals,
@@ -48,6 +49,7 @@ import { SEED_CATEGORIES } from './data/seedCategories';
 import { DEFAULT_PAYMENT_DETAILS } from './data/seedSplitBills';
 import { TRANSLATIONS } from './i18n/translations';
 import { convertCurrency } from './utils/currency';
+import { isMyanmarSpeechFailure } from './utils/speech';
 import { getAccountBalanceInCurrency, getAccountDisplayName } from './utils/accountHelpers';
 import {
   applyTransactionEditToAccounts,
@@ -92,6 +94,7 @@ import { DateRangeStatementModal } from './components/modals/DateRangeStatementM
 import { NotificationCenterModal } from './components/modals/NotificationCenterModal';
 import { SettingsModal, DeleteAccountResult } from './components/modals/SettingsModal';
 import { OnboardingTutorial } from './components/OnboardingTutorial';
+import { VoiceFallbackModal } from './components/modals/VoiceFallbackModal';
 import { DayByDayFeed } from './components/transactions/DayByDayFeed';
 import {
   MonthlyCalendarView,
@@ -337,6 +340,10 @@ export function App() {
     parse: SmartLogParseResult;
   } | null>(null);
   const [voiceSheetOpen, setVoiceSheetOpen] = useState(false);
+  const [focusQuickLogOnOpen, setFocusQuickLogOnOpen] = useState(false);
+  const [voiceFallbackOpen, setVoiceFallbackOpen] = useState(false);
+  const [voiceMicOverride, setVoiceMicOverride] = useState<Language | null>(null);
+  const voiceMicLang = voiceMicOverride ?? lang;
   const [categoryManagerOpen, setCategoryManagerOpen] = useState(false);
 
   // Split Bill & Voucher Modals
@@ -1335,11 +1342,18 @@ export function App() {
     [currencyGroups, currency]
   );
 
-  const monthlyBudgetAmount = useMemo(
-    () =>
-      monthlyBudget ? convertCurrency(monthlyBudget.amount, monthlyBudget.currency, currency) : 0,
-    [monthlyBudget, currency]
-  );
+  const monthlyBudgetConverted = useMemo(() => {
+    if (!monthlyBudget) return { amount: 0, categoryLimits: {} as Record<string, number> };
+    return {
+      amount: convertCurrency(monthlyBudget.amount, monthlyBudget.currency, currency),
+      categoryLimits: Object.fromEntries(
+        Object.entries(monthlyBudget.categoryLimits ?? {}).map(([categoryId, value]) => [
+          categoryId,
+          convertCurrency(value, monthlyBudget.currency, currency),
+        ])
+      ) as Record<string, number>,
+    };
+  }, [monthlyBudget, currency]);
 
   const recentAccountId = useMemo(() => {
     const sorted = [...transactions].sort((a, b) =>
@@ -1521,6 +1535,7 @@ export function App() {
     note: string;
     partnerRelation: string;
     phone: string;
+    avatar?: string;
   }) => {
     const now = new Date().toISOString();
 
@@ -1564,6 +1579,7 @@ export function App() {
               note: payload.note || undefined,
               partnerRelation: payload.partnerRelation || undefined,
               phone: payload.phone || undefined,
+              avatar: payload.avatar || undefined,
               partnerEntries: nextEntries,
               updatedAt: now,
             };
@@ -1616,6 +1632,7 @@ export function App() {
         currency,
         partnerRelation: payload.partnerRelation || undefined,
         phone: payload.phone || undefined,
+        avatar: payload.avatar || undefined,
         note: payload.note || undefined,
         partnerEntries: initialEntries,
         updatedAt: now,
@@ -1782,6 +1799,8 @@ export function App() {
             ? {
                 ...cat,
                 name: catPayload.name,
+                labelEn: catPayload.labelEn ?? cat.labelEn,
+                labelMy: catPayload.labelMy ?? cat.labelMy,
                 defaultKey: undefined,
                 kind: catPayload.kind,
                 icon: catPayload.icon,
@@ -1796,6 +1815,8 @@ export function App() {
     const created: TransactionCategory = {
       id: `cat-${Date.now()}`,
       name: catPayload.name,
+      labelEn: catPayload.labelEn ?? catPayload.name,
+      labelMy: catPayload.labelMy ?? catPayload.labelEn ?? catPayload.name,
       kind: catPayload.kind,
       icon: catPayload.icon,
       accent: catPayload.accent,
@@ -2024,10 +2045,15 @@ export function App() {
     setFormOpen(true);
   };
 
+  useEffect(() => {
+    setVoiceMicOverride(null);
+  }, [lang]);
+
   const openNewTransactionModal = (date?: string) => {
     setEditingTransaction(null);
     setTxDefaultDate(date ?? null);
     setTxPrefill(null);
+    setFocusQuickLogOnOpen(false);
     setTxModalOpen(true);
   };
 
@@ -2041,10 +2067,57 @@ export function App() {
       currency,
     });
     setVoiceSheetOpen(false);
+    setVoiceFallbackOpen(false);
     setEditingTransaction(null);
     setTxDefaultDate(null);
+    setFocusQuickLogOnOpen(false);
     setTxPrefill({ text: trimmed, parse });
     setTxModalOpen(true);
+  };
+
+  const handleVoiceError = (errorCode: string) => {
+    if (voiceMicLang === 'my' && isMyanmarSpeechFailure(errorCode)) {
+      setVoiceSheetOpen(false);
+      setVoiceFallbackOpen(true);
+      return;
+    }
+    if (errorCode === 'no-speech' || errorCode === 'no-result') {
+      showToast(t.voiceNoSpeechError);
+    } else if (errorCode === 'network') {
+      showToast(t.voiceNetworkError);
+    } else if (
+      errorCode === 'not-allowed' ||
+      errorCode === 'service-not-allowed' ||
+      errorCode === 'audio-capture'
+    ) {
+      showToast(t.voicePermissionError);
+    } else {
+      showToast(t.voiceMicErrorToast);
+    }
+  };
+
+  const handleSwitchMicToEnglish = () => {
+    setVoiceMicOverride('en');
+    setVoiceFallbackOpen(false);
+    playClick();
+  };
+
+  const handleUseKeyboardVoiceTyping = () => {
+    setVoiceFallbackOpen(false);
+    setVoiceSheetOpen(false);
+    setEditingTransaction(null);
+    setTxDefaultDate(null);
+    setTxPrefill(null);
+    setFocusQuickLogOnOpen(true);
+    setTxModalOpen(true);
+    playClick();
+  };
+
+  const closeTransactionModal = () => {
+    setTxModalOpen(false);
+    setEditingTransaction(null);
+    setTxPrefill(null);
+    setFocusQuickLogOnOpen(false);
   };
 
   // Handle PWA manifest shortcuts (?shortcut=expense|voice|split) once on load
@@ -2077,11 +2150,80 @@ export function App() {
       triggerHaptic(hapticEnabled);
       return;
     }
-    const next: MonthlyBudgetSetting = { amount, currency };
+    const previousLimits = monthlyBudget?.categoryLimits;
+    const convertedLimits = previousLimits
+      ? Object.fromEntries(
+          Object.entries(previousLimits).map(([categoryId, value]) => [
+            categoryId,
+            convertCurrency(value, monthlyBudget?.currency ?? currency, currency),
+          ])
+        )
+      : undefined;
+    const next: MonthlyBudgetSetting = {
+      amount,
+      currency,
+      categoryLimits:
+        convertedLimits && Object.keys(convertedLimits).length > 0
+          ? convertedLimits
+          : undefined,
+      templateId: monthlyBudget?.templateId,
+    };
     setMonthlyBudget(next);
     persistMonthlyBudget(next);
     playSaveChime();
     triggerHaptic(hapticEnabled);
+  };
+
+  const handleSaveCategoryBudgets = (limits: Record<string, number>) => {
+    const budgetCurrency = monthlyBudget?.currency ?? currency;
+    const convertedLimits = Object.fromEntries(
+      Object.entries(limits).map(([categoryId, value]) => [
+        categoryId,
+        convertCurrency(value, currency, budgetCurrency),
+      ])
+    ) as Record<string, number>;
+    const hasLimits = Object.keys(convertedLimits).length > 0;
+    const limitTotal = Object.values(convertedLimits).reduce((sum, value) => sum + value, 0);
+    const overallAmount =
+      monthlyBudget && monthlyBudget.amount > 0
+        ? monthlyBudget.amount
+        : Math.max(1, Math.round(limitTotal));
+
+    if (!hasLimits && (!monthlyBudget || monthlyBudget.amount <= 0)) {
+      setMonthlyBudget(null);
+      persistMonthlyBudget(null);
+      return;
+    }
+
+    const next: MonthlyBudgetSetting = {
+      amount: overallAmount,
+      currency: budgetCurrency,
+      categoryLimits: hasLimits ? convertedLimits : undefined,
+      templateId: undefined,
+    };
+    setMonthlyBudget(next);
+    persistMonthlyBudget(next);
+    triggerHaptic(hapticEnabled);
+  };
+
+  const handleApplyBudgetTemplate = (
+    templateId: BudgetTemplateId,
+    amount: number,
+    limits: Record<string, number>
+  ) => {
+    if (!Number.isFinite(amount) || amount <= 0) return;
+    const next: MonthlyBudgetSetting = {
+      amount,
+      currency,
+      categoryLimits:
+        Object.keys(limits).length > 0 ? limits : undefined,
+      templateId,
+    };
+    setMonthlyBudget(next);
+    persistMonthlyBudget(next);
+    playSaveChime();
+    triggerHaptic(hapticEnabled);
+    showToast(t.templateAppliedToast);
   };
 
   return (
@@ -2226,10 +2368,15 @@ export function App() {
                   transactions={monthTransactions}
                   categories={categories}
                   currency={currency}
-                  budgetAmount={monthlyBudgetAmount}
+                  lang={lang}
+                  budgetAmount={monthlyBudgetConverted.amount}
+                  categoryLimits={monthlyBudgetConverted.categoryLimits}
+                  monthlyIncome={monthlySummary.income}
                   privacyMode={privacyMode}
                   t={t}
                   onSaveBudget={handleSaveMonthlyBudget}
+                  onSaveCategoryBudgets={handleSaveCategoryBudgets}
+                  onApplyTemplate={handleApplyBudgetTemplate}
                 />
               </div>
 
@@ -2523,6 +2670,7 @@ export function App() {
                     transactions={monthTransactions}
                     categories={categories}
                     currency={currency}
+                    lang={lang}
                     privacyMode={privacyMode}
                     t={t}
                   />
@@ -2575,6 +2723,7 @@ export function App() {
                   transactions={monthTransactions}
                   categories={categories}
                   currency={currency}
+                  lang={lang}
                   privacyMode={privacyMode}
                   t={t}
                 />
@@ -2657,7 +2806,7 @@ export function App() {
 
       {/* Quick-Add / Push-to-Talk FAB — tap for form, hold to speak */}
       <PushToTalkFab
-        lang={lang}
+        lang={voiceMicLang}
         t={t}
         onTap={() =>
           openNewTransactionModal(
@@ -2665,22 +2814,32 @@ export function App() {
           )
         }
         onVoiceFinal={handleVoiceTranscript}
-        onVoiceError={() => showToast(t.voiceMicErrorToast)}
+        onVoiceError={handleVoiceError}
       />
 
       <VoiceCaptureSheet
         isOpen={voiceSheetOpen}
         onClose={() => setVoiceSheetOpen(false)}
         autoStart
-        lang={lang}
+        lang={voiceMicLang}
         t={t}
         onTranscript={handleVoiceTranscript}
+        onError={handleVoiceError}
         onManual={() => {
           setVoiceSheetOpen(false);
           openNewTransactionModal(
             mainTab === 'calendar' ? selectedCalendarDate ?? undefined : undefined
           );
         }}
+      />
+
+      <VoiceFallbackModal
+        isOpen={voiceFallbackOpen}
+        onClose={() => setVoiceFallbackOpen(false)}
+        lang={lang}
+        t={t}
+        onSwitchToEnglish={handleSwitchMicToEnglish}
+        onUseKeyboard={handleUseKeyboardVoiceTyping}
       />
 
       {/* Modals */}
@@ -2716,11 +2875,7 @@ export function App() {
 
       <TransactionFormModal
         isOpen={txModalOpen}
-        onClose={() => {
-          setTxModalOpen(false);
-          setEditingTransaction(null);
-          setTxPrefill(null);
-        }}
+        onClose={closeTransactionModal}
         editingTransaction={editingTransaction}
         defaultDate={txDefaultDate}
         accounts={accounts}
@@ -2732,6 +2887,7 @@ export function App() {
         initialSmartText={txPrefill?.text ?? null}
         initialParse={txPrefill?.parse ?? null}
         geminiApiKey={geminiApiKey}
+        autoFocusQuickLog={focusQuickLogOnOpen}
         t={t}
         onSave={handleSaveTransaction}
         onDelete={handleDeleteTransaction}
@@ -2742,6 +2898,7 @@ export function App() {
         isOpen={categoryManagerOpen}
         onClose={() => setCategoryManagerOpen(false)}
         categories={categories}
+        lang={lang}
         t={t}
         onSaveCategory={handleSaveCategory}
         onDeleteCategory={handleDeleteCategory}

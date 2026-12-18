@@ -7,6 +7,7 @@ import {
 } from '../../types/finance';
 import { TRANSLATIONS } from '../../i18n/translations';
 import { convertCurrency, formatCurrency } from '../../utils/currency';
+import { ContactAvatar } from '../ui/ContactAvatar';
 
 interface SplitBillReceiptCardProps {
   bill: SplitBill;
@@ -203,6 +204,7 @@ export const SplitBillReceiptCard = forwardRef<HTMLDivElement, SplitBillReceiptC
                 }}
               >
                 <span style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: highlighted ? 800 : 600, color: '#1e293b' }}>
+                  <ContactAvatar name={label} avatar={p.avatar} size="sm" static />
                   {highlighted ? '👉 ' : ''}
                   {label}
                   {status && (

@@ -23,8 +23,8 @@ import {
   getAccountBalanceInCurrency,
   getAccountDisplayName,
 } from '../../utils/accountHelpers';
-import { ACCENT_STYLES, AccountIcon } from '../ui/AccountIcon';
 import { AnimatedNumber } from '../ui/AnimatedNumber';
+import { ContactAvatar } from '../ui/ContactAvatar';
 import { GlassModal } from '../ui/GlassModal';
 
 interface PartnerLedgerModalProps {
@@ -90,7 +90,7 @@ export function PartnerLedgerModal({
     );
   }
 
-  const accent = ACCENT_STYLES[partner.accent] || ACCENT_STYLES.rose;
+
   const currencyMeta = CURRENCIES[currency];
   const currentBalance = getAccountBalanceInCurrency(partner, currency);
   const partnerStatus =
@@ -168,11 +168,7 @@ export function PartnerLedgerModal({
         {/* Partner Balance Banner */}
         <div className="neu-inset rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3.5">
-            <div
-              className={`neu-icon-well w-12 h-12 rounded-2xl bg-gradient-to-br ${accent.iconBg} ${accent.iconText} flex items-center justify-center shrink-0`}
-            >
-              <AccountIcon name={partner.icon} className="w-5 h-5" />
-            </div>
+            <ContactAvatar name={partner.name} avatar={partner.avatar} size="lg" />
             <div>
               <div className="text-xs font-semibold text-slate-500">
                 {partnerStatus === 'owes_you'

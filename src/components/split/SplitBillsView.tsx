@@ -21,6 +21,7 @@ import { Translations } from '../../i18n/translations';
 import { convertCurrency, formatCurrency } from '../../utils/currency';
 import { formatShortDate, getAccountDisplayName } from '../../utils/accountHelpers';
 import { AnimatedNumber } from '../ui/AnimatedNumber';
+import { ContactAvatar } from '../ui/ContactAvatar';
 
 interface SplitBillsViewProps {
   bills: SplitBill[];
@@ -267,6 +268,12 @@ export function SplitBillsView({
                         >
                           <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-2 min-w-0">
+                              <ContactAvatar
+                                name={p.isMe ? t.meLabel : p.name}
+                                avatar={p.avatar}
+                                size="sm"
+                                static
+                              />
                               <span className="text-xs sm:text-sm font-bold text-slate-800 truncate">
                                 {p.isMe ? t.meLabel : p.name}
                               </span>

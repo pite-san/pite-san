@@ -4,6 +4,8 @@ export const SEED_CATEGORIES: TransactionCategory[] = [
   {
     id: 'cat-food',
     name: 'Food & Dining',
+    labelEn: 'Food & Dining',
+    labelMy: 'အစားအသောက်',
     defaultKey: 'food',
     kind: 'expense',
     icon: 'utensils',
@@ -12,6 +14,8 @@ export const SEED_CATEGORIES: TransactionCategory[] = [
   {
     id: 'cat-transport',
     name: 'Transport',
+    labelEn: 'Transport',
+    labelMy: 'သယ်ယူပို့ဆောင်ရေး',
     defaultKey: 'transport',
     kind: 'expense',
     icon: 'car',
@@ -20,6 +24,8 @@ export const SEED_CATEGORIES: TransactionCategory[] = [
   {
     id: 'cat-rent',
     name: 'Rent & Utilities',
+    labelEn: 'Rent & Utilities',
+    labelMy: 'အိမ်လခနှင့် မီတာခ',
     defaultKey: 'rent',
     kind: 'expense',
     icon: 'home',
@@ -28,6 +34,8 @@ export const SEED_CATEGORIES: TransactionCategory[] = [
   {
     id: 'cat-salary',
     name: 'Teaching / Salary',
+    labelEn: 'Teaching / Salary',
+    labelMy: 'သင်ကြားရေး / လစာ',
     defaultKey: 'salary',
     kind: 'income',
     icon: 'graduation-cap',
@@ -36,6 +44,8 @@ export const SEED_CATEGORIES: TransactionCategory[] = [
   {
     id: 'cat-shopping',
     name: 'Shopping',
+    labelEn: 'Shopping',
+    labelMy: 'ဈေးဝယ်ခြင်း',
     defaultKey: 'shopping',
     kind: 'expense',
     icon: 'shopping-bag',
@@ -43,7 +53,9 @@ export const SEED_CATEGORIES: TransactionCategory[] = [
   },
   {
     id: 'cat-gifts',
-    name: 'Gifts / Partner',
+    name: 'Gifts / Contact',
+    labelEn: 'Gifts / Contact',
+    labelMy: 'လက်ဆောင် / အဆက်အသွယ်',
     defaultKey: 'gifts',
     kind: 'both',
     icon: 'gift',
@@ -52,6 +64,8 @@ export const SEED_CATEGORIES: TransactionCategory[] = [
   {
     id: 'cat-coffee',
     name: 'Coffee & Treats',
+    labelEn: 'Coffee & Treats',
+    labelMy: 'ကော်ဖီနှင့် အဆာပြေ',
     defaultKey: 'coffee',
     kind: 'expense',
     icon: 'coffee',
@@ -60,6 +74,8 @@ export const SEED_CATEGORIES: TransactionCategory[] = [
   {
     id: 'cat-freelance',
     name: 'Freelance / Bonus',
+    labelEn: 'Freelance / Bonus',
+    labelMy: 'အပိုဝင်ငွေ / ဘောနပ်စ်',
     defaultKey: 'freelance',
     kind: 'income',
     icon: 'briefcase',

@@ -20,6 +20,7 @@ import { convertCurrency, formatCurrency } from '../../utils/currency';
 import { getAccountDisplayName } from '../../utils/accountHelpers';
 import { ACCENT_STYLES } from '../ui/AccountIcon';
 import { CategoryIcon, getCategoryDisplayName } from '../ui/CategoryIcon';
+import { ContactAvatar } from '../ui/ContactAvatar';
 
 interface DayByDayFeedProps {
   transactions: Transaction[];
@@ -190,7 +191,7 @@ export function DayByDayFeed({
                   tx.note ||
                   (tx.type === 'transfer'
                     ? `${fromName} → ${toName}`
-                    : getCategoryDisplayName(category, t));
+                    : getCategoryDisplayName(category, t, lang));
 
                 return (
                   <motion.div
@@ -235,7 +236,7 @@ export function DayByDayFeed({
                           <span className="font-medium text-slate-600">
                             {tx.type === 'transfer'
                               ? t.transferLabel
-                              : getCategoryDisplayName(category, t)}
+                              : getCategoryDisplayName(category, t, lang)}
                           </span>
                           <span>·</span>
                           <span className="truncate">
@@ -244,8 +245,16 @@ export function DayByDayFeed({
                           {tx.isGift && tx.personName && (
                             <>
                               <span>·</span>
-                              <span className="truncate text-emerald-700/80">
-                                {t.giftFromPrefix} {tx.personName}
+                              <span className="inline-flex items-center gap-1 truncate text-emerald-700/80">
+                                <ContactAvatar
+                                  name={tx.personName}
+                                  avatar={tx.personAvatar}
+                                  size="xs"
+                                  static
+                                />
+                                <span className="truncate">
+                                  {t.giftFromPrefix} {tx.personName}
+                                </span>
                               </span>
                             </>
                           )}

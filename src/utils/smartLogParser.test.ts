@@ -48,6 +48,15 @@ describe('parseSmartLog dates', () => {
     expect(result.dateMatched).toBe(true);
     expect(result.amount).toBe(25000);
     expect(result.type).toBe('expense');
+    expect(result.categoryId).toBe('cat-food');
+  });
+
+  it('parses keyboard-dictated Burmese digits and keywords', () => {
+    const result = parseSmartLog('ထမင်း ၁၂၃၄၅ ကျပ်', options);
+
+    expect(result.amount).toBe(12345);
+    expect(result.type).toBe('expense');
+    expect(result.categoryId).toBe('cat-food');
   });
 
   it('parses Burmese month-name dates', () => {

@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { PieChart } from 'lucide-react';
 import {
   CurrencyCode,
+  Language,
   Transaction,
   TransactionCategory,
 } from '../../types/finance';
@@ -16,6 +17,7 @@ interface CategoryBreakdownCardProps {
   transactions: Transaction[];
   categories: TransactionCategory[];
   currency: CurrencyCode;
+  lang: Language;
   privacyMode: boolean;
   t: Translations;
 }
@@ -24,6 +26,7 @@ export function CategoryBreakdownCard({
   transactions,
   categories,
   currency,
+  lang,
   privacyMode,
   t,
 }: CategoryBreakdownCardProps) {
@@ -168,7 +171,7 @@ export function CategoryBreakdownCard({
                       />
                     </span>
                     <span className="font-semibold text-slate-700 truncate">
-                      {getCategoryDisplayName(slice.category, t)}
+                      {getCategoryDisplayName(slice.category, t, lang)}
                     </span>
                   </div>
 

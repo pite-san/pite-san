@@ -2,7 +2,6 @@ import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   Check,
-  HeartHandshake,
   Plus,
   Split,
   Trash2,
@@ -22,6 +21,7 @@ import { CURRENCIES, convertCurrency, formatCurrency } from '../../utils/currenc
 import { parseAmountInput } from '../../utils/parseAmount';
 import { getAccountDisplayName } from '../../utils/accountHelpers';
 import { computeParticipantShares } from '../../utils/splitBillUtils';
+import { ContactAvatar, ContactAvatarPicker } from '../ui/ContactAvatar';
 import { GlassModal } from '../ui/GlassModal';
 
 interface SplitBillFormModalProps {
@@ -72,6 +72,7 @@ export function SplitBillFormModal({
   const [participants, setParticipants] = useState<SplitParticipant[]>([]);
   const [newPersonName, setNewPersonName] = useState('');
   const [newPersonPhone, setNewPersonPhone] = useState('');
+  const [newPersonAvatar, setNewPersonAvatar] = useState('');
   const [recordExpense, setRecordExpense] = useState(true);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -82,6 +83,7 @@ export function SplitBillFormModal({
     setConfirmDelete(false);
     setNewPersonName('');
     setNewPersonPhone('');
+    setNewPersonAvatar('');
 
     if (editingBill) {
       setTitle(editingBill.title);
@@ -130,6 +132,7 @@ export function SplitBillFormModal({
           id: `sp-${partnerAccounts[0].id}`,
           name: partnerAccounts[0].name,
           phone: partnerAccounts[0].phone,
+          avatar: partnerAccounts[0].avatar,
           partnerAccountId: partnerAccounts[0].id,
           shareAmount: 0,
           paid: false,
@@ -236,6 +239,7 @@ export function SplitBillFormModal({
           id: newId,
           name: partner.name,
           phone: partner.phone,
+          avatar: partner.avatar,
           partnerAccountId: partner.id,
           shareAmount: 0,
           paid: false,
@@ -260,6 +264,7 @@ export function SplitBillFormModal({
         id: newId,
         name: trimmed,
         phone: newPersonPhone.trim() || undefined,
+        avatar: newPersonAvatar || undefined,
         shareAmount: 0,
         paid: false,
       },
@@ -272,6 +277,7 @@ export function SplitBillFormModal({
     );
     setNewPersonName('');
     setNewPersonPhone('');
+    setNewPersonAvatar('');
   };
 
   const handleRemoveParticipant = (id: string) => {
@@ -438,7 +444,7 @@ export function SplitBillFormModal({
                         : 'neu-btn text-slate-600'
                     }`}
                   >
-                    <HeartHandshake className="w-3 h-3" />
+                    <ContactAvatar name={partner.name} avatar={partner.avatar} size="sm" static />
                     <span>{partner.name}</span>
                   </button>
                 );
@@ -485,6 +491,16 @@ export function SplitBillFormModal({
             </motion.button>
           </div>
 
+          {/* New person avatar picker */}
+          <div className="rounded-2xl neu-inset p-3">
+            <ContactAvatarPicker
+              name={newPersonName}
+              value={newPersonAvatar}
+              onChange={setNewPersonAvatar}
+              t={t}
+            />
+          </div>
+
           {/* Active Participants Summary Chips */}
           <div className="flex flex-wrap gap-2 pt-1">
             {computedParticipants.map((p) => (
@@ -492,6 +508,12 @@ export function SplitBillFormModal({
                 key={p.id}
                 className="neu-btn rounded-2xl px-3 py-1.5 flex items-center gap-2 text-xs"
               >
+                <ContactAvatar
+                  name={p.isMe ? t.meLabel : p.name}
+                  avatar={p.avatar}
+                  size="sm"
+                  static
+                />
                 <span className="font-bold text-slate-800">
                   {p.isMe ? t.meLabel : p.name}
                 </span>

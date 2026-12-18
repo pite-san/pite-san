@@ -203,7 +203,7 @@ export const StatementReceiptCard = forwardRef<HTMLDivElement, StatementReceiptC
               const categoryName =
                 tx.type === 'transfer'
                   ? tr.transferLabel
-                  : getCategoryDisplayName(cat, tr) || tr.otherCategories;
+                  : getCategoryDisplayName(cat, tr, lang) || tr.otherCategories;
               const account = accounts.find((a) => a.id === tx.accountId);
               const converted = convertCurrency(tx.amount, tx.currency, currency);
               const sign = tx.type === 'income' ? '+' : tx.type === 'expense' ? '-' : '';
